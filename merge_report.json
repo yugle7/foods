@@ -1,0 +1,411 @@
+{
+  "method": "Merge by normalized name+brand+cook. name/brand/cook from the first record; alternative_names unioned. Reference blocks copied whole from the most complete/consistent source record (nutrients; vitamins+minerals; amino_acids+fatty_acids+sugars; sizes), missing keys inside a block are filled from the group. Missing blocks and core nutrients are then filled from records with the same lemmatized dish name (same cook preferred). Missing macros are derived from Atwater energy or set to 0 when the remaining energy is within tolerance. Provenance fields are not included.",
+  "input_records": 22283,
+  "output_records": 21790,
+  "groups_merged": 443,
+  "records_removed": 493,
+  "max_group_size": 6,
+  "group_size_histogram": {
+    "1": 21347,
+    "2": 410,
+    "3": 19,
+    "4": 12,
+    "5": 1,
+    "6": 1
+  },
+  "duplicate_groups_with_source_records": 35,
+  "coverage_after_merge": {
+    "nutrients": 21654,
+    "vitamins": 8672,
+    "minerals": 8609,
+    "amino_acids": 751,
+    "fatty_acids": 730,
+    "sugars": 651,
+    "sizes": 5941
+  },
+  "field_coverage": {
+    "nutrients": 21675,
+    "vitamins": 9467,
+    "minerals": 9407,
+    "amino_acids": 1312,
+    "fatty_acids": 1219,
+    "sugars": 1003,
+    "sizes": 7140
+  },
+  "filled_blocks": {
+    "nutrients": 21,
+    "vitamins": 795,
+    "minerals": 798,
+    "amino_acids": 561,
+    "fatty_acids": 545,
+    "sugars": 373,
+    "sizes": 1199
+  },
+  "filled_nutrient_keys": 4288,
+  "derived_energy": 1,
+  "derived_macros": 1576,
+  "zeroed_macros": 2283,
+  "water_only_filled": 34,
+  "dropped_inconsistent_blocks": 77,
+  "remaining_without_nutrients": 115,
+  "missing_core_nutrients": {
+    "energy": 8,
+    "protein": 188,
+    "fat": 186,
+    "carbohydrate": 17,
+    "fiber": 17474,
+    "sugar": 17056,
+    "water": 13731,
+    "ash": 13818,
+    "starch": 19733
+  },
+  "energy_consistency": {
+    "checked_records": 21609,
+    "within_35_percent": 21019,
+    "within_50_percent": 21177,
+    "over_50_percent": 432
+  },
+  "size_bounds_grams": [
+    0.05,
+    5000.0
+  ],
+  "examples": [
+    {
+      "key": [
+        "абрикос",
+        "",
+        "сырое"
+      ],
+      "source_lines": [
+        91,
+        95
+      ],
+      "input_nutrients": [
+        {
+          "line": 91,
+          "energy": 48.0,
+          "nutrient_keys": 8,
+          "vitamins": 9,
+          "minerals": 10,
+          "sizes": {
+            "tbsp": 20.0,
+            "tsp": 7.0,
+            "small": 50.0,
+            "medium": 100.0,
+            "large": 200.0,
+            "cup": 150.0,
+            "plate": 250.0,
+            "piece": 50.0
+          }
+        },
+        {
+          "line": 95,
+          "energy": 48,
+          "nutrient_keys": 8,
+          "vitamins": 12,
+          "minerals": 8,
+          "sizes": {}
+        }
+      ],
+      "merged": {
+        "nutrient_keys": 8,
+        "vitamins_keys": 12,
+        "minerals_keys": 8,
+        "sizes": {
+          "tbsp": 20.0,
+          "tsp": 7.0,
+          "small": 50.0,
+          "medium": 100.0,
+          "large": 200.0,
+          "cup": 150.0,
+          "plate": 250.0,
+          "piece": 50.0
+        }
+      }
+    },
+    {
+      "key": [
+        "абрикосовый джем",
+        "",
+        ""
+      ],
+      "source_lines": [
+        101,
+        102
+      ],
+      "input_nutrients": [
+        {
+          "line": 101,
+          "energy": 276,
+          "nutrient_keys": 7,
+          "vitamins": 10,
+          "minerals": 4,
+          "sizes": {}
+        },
+        {
+          "line": 102,
+          "energy": 42.7,
+          "nutrient_keys": 5,
+          "vitamins": 0,
+          "minerals": 0,
+          "sizes": {
+            "middle": 52.0
+          }
+        }
+      ],
+      "merged": {
+        "nutrient_keys": 9,
+        "vitamins_keys": 10,
+        "minerals_keys": 4,
+        "sizes": {
+          "middle": 52.0
+        }
+      }
+    },
+    {
+      "key": [
+        "абрикосы",
+        "",
+        "сушеное"
+      ],
+      "source_lines": [
+        109,
+        119
+      ],
+      "input_nutrients": [
+        {
+          "line": 109,
+          "energy": 241,
+          "nutrient_keys": 16,
+          "vitamins": 14,
+          "minerals": 9,
+          "sizes": {}
+        },
+        {
+          "line": 119,
+          "energy": 320,
+          "nutrient_keys": 6,
+          "vitamins": 9,
+          "minerals": 7,
+          "sizes": {}
+        }
+      ],
+      "merged": {
+        "nutrient_keys": 16,
+        "vitamins_keys": 14,
+        "minerals_keys": 9,
+        "sizes": {
+          "tbsp": 20.0,
+          "tsp": 7.0,
+          "small": 50.0,
+          "medium": 100.0,
+          "large": 200.0,
+          "cup": 150.0,
+          "plate": 250.0,
+          "piece": 50.0
+        }
+      }
+    },
+    {
+      "key": [
+        "абрикосы сушеные (курага)",
+        "",
+        "тушеное"
+      ],
+      "source_lines": [
+        117,
+        118
+      ],
+      "input_nutrients": [
+        {
+          "line": 117,
+          "energy": 85,
+          "nutrient_keys": 13,
+          "vitamins": 14,
+          "minerals": 9,
+          "sizes": {}
+        },
+        {
+          "line": 118,
+          "energy": 113,
+          "nutrient_keys": 12,
+          "vitamins": 10,
+          "minerals": 8,
+          "sizes": {}
+        }
+      ],
+      "merged": {
+        "nutrient_keys": 13,
+        "vitamins_keys": 14,
+        "minerals_keys": 9,
+        "sizes": {}
+      }
+    },
+    {
+      "key": [
+        "абрикосы, обработанные сульфитами",
+        "",
+        "сушеное"
+      ],
+      "source_lines": [
+        122,
+        123
+      ],
+      "input_nutrients": [
+        {
+          "line": 122,
+          "energy": 320,
+          "nutrient_keys": 10,
+          "vitamins": 11,
+          "minerals": 8,
+          "sizes": {}
+        },
+        {
+          "line": 123,
+          "energy": 126,
+          "nutrient_keys": 10,
+          "vitamins": 11,
+          "minerals": 8,
+          "sizes": {}
+        }
+      ],
+      "merged": {
+        "nutrient_keys": 10,
+        "vitamins_keys": 11,
+        "minerals_keys": 8,
+        "sizes": {}
+      }
+    },
+    {
+      "key": [
+        "ананас",
+        "",
+        ""
+      ],
+      "source_lines": [
+        252,
+        254
+      ],
+      "input_nutrients": [
+        {
+          "line": 252,
+          "energy": 50,
+          "nutrient_keys": 9,
+          "vitamins": 11,
+          "minerals": 11,
+          "sizes": {
+            "tbsp": 20,
+            "tsp": 7,
+            "small": 100,
+            "medium": 200,
+            "large": 300,
+            "cup": 240,
+            "plate": 300,
+            "piece": 500
+          }
+        },
+        {
+          "line": 254,
+          "energy": 50,
+          "nutrient_keys": 15,
+          "vitamins": 15,
+          "minerals": 9,
+          "sizes": {}
+        }
+      ],
+      "merged": {
+        "nutrient_keys": 16,
+        "vitamins_keys": 15,
+        "minerals_keys": 9,
+        "sizes": {
+          "tbsp": 20.0,
+          "tsp": 7.0,
+          "small": 100.0,
+          "medium": 200.0,
+          "large": 300.0,
+          "cup": 240.0,
+          "plate": 300.0,
+          "piece": 500.0
+        }
+      }
+    },
+    {
+      "key": [
+        "апельсиновый сок (концентрат)",
+        "",
+        "замороженное"
+      ],
+      "source_lines": [
+        344,
+        345
+      ],
+      "input_nutrients": [
+        {
+          "line": 344,
+          "energy": 148,
+          "nutrient_keys": 15,
+          "vitamins": 19,
+          "minerals": 9,
+          "sizes": {}
+        },
+        {
+          "line": 345,
+          "energy": 37,
+          "nutrient_keys": 8,
+          "vitamins": 16,
+          "minerals": 8,
+          "sizes": {}
+        }
+      ],
+      "merged": {
+        "nutrient_keys": 15,
+        "vitamins_keys": 19,
+        "minerals_keys": 9,
+        "sizes": {}
+      }
+    },
+    {
+      "key": [
+        "арахис",
+        "",
+        "жареное без масла"
+      ],
+      "source_lines": [
+        357,
+        358
+      ],
+      "input_nutrients": [
+        {
+          "line": 357,
+          "energy": 587,
+          "nutrient_keys": 15,
+          "vitamins": 14,
+          "minerals": 10,
+          "sizes": {}
+        },
+        {
+          "line": 358,
+          "energy": 587,
+          "nutrient_keys": 16,
+          "vitamins": 15,
+          "minerals": 9,
+          "sizes": {}
+        }
+      ],
+      "merged": {
+        "nutrient_keys": 16,
+        "vitamins_keys": 15,
+        "minerals_keys": 9,
+        "sizes": {
+          "tbsp": 15.0,
+          "tsp": 5.0,
+          "small": 30.0,
+          "medium": 50.0,
+          "large": 100.0,
+          "cup": 120.0,
+          "plate": 150.0
+        }
+      }
+    }
+  ]
+}
