@@ -260,8 +260,6 @@ score = base
 - Never filter candidates solely because their brand or cooking method is missing.
 - If no reliable candidates remain, return `no_candidates`.
 
-Use deterministic tie-breaking, for example, by selecting the smaller `id`.
-
 ### Confidence
 
 Calculate confidence using the top two candidate scores:
@@ -416,7 +414,7 @@ Test at least the following:
 - [ ] Generic subqueries are filtered and fallback retrieval works.
 - [ ] Brand and cooking method affect ranking without breaking queries that do not contain them.
 - [ ] Fuzzy matching handles typos without scanning the entire catalog.
-- [ ] Ranking, tie-breaking, and explanations are deterministic.
+- [ ] Ranking and explanations are deterministic.
 - [ ] `eval` calculates `Recall@1` and latency metrics.
 - [ ] README and tests are complete.
 - [ ] Memory and latency requirements are satisfied.

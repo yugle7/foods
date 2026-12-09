@@ -1,0 +1,2589 @@
+{
+ "input_records": 22283,
+ "output_records": 21638,
+ "records_removed": 645,
+ "merged_clusters": 578,
+ "cluster_size_histogram": {
+  "1": 21060,
+  "2": 533,
+  "3": 30,
+  "4": 10,
+  "5": 3,
+  "6": 2
+ },
+ "missing_core_before_fill": {
+  "missing_protein": 856,
+  "missing_fat": 1256,
+  "missing_carbohydrate": 3337,
+  "no_nutrients_at_all": 122,
+  "missing_energy": 46
+ },
+ "missing_core_after_fill": {
+  "no_nutrients_at_all": 64,
+  "missing_protein": 14,
+  "missing_fat": 12,
+  "missing_carbohydrate": 6,
+  "missing_energy": 5
+ },
+ "fill_stats": {
+  "category_fill:category:вино и ликёры": 45,
+  "category_fill:category:пиво": 103,
+  "category_fill:category:подсластители": 3,
+  "category_fill:category:уксус": 4,
+  "category_fill:category:энергетики": 3,
+  "category_fill:pure_fat": 1,
+  "category_fill:spirits": 12,
+  "derived_energy": 2,
+  "derived_macros": 125,
+  "dropped_inconsistent_filled_block": 51,
+  "impossible_over_100g_dropped:water": 4,
+  "nutrients_block_from_sibling": 7,
+  "per_serving_rescaled_to_100g": 4,
+  "placeholder_nutrients_removed": 3,
+  "sibling_block:amino_acids": 594,
+  "sibling_block:fatty_acids": 579,
+  "sibling_block:minerals": 738,
+  "sibling_block:sizes": 1157,
+  "sibling_block:sugars": 389,
+  "sibling_block:vitamins": 754,
+  "sibling_nutrient:ash": 728,
+  "sibling_nutrient:fat": 1,
+  "sibling_nutrient:fiber": 478,
+  "sibling_nutrient:protein": 1,
+  "sibling_nutrient:starch": 467,
+  "sibling_nutrient:sugar": 589,
+  "sibling_nutrient:water": 713,
+  "sibling_nutrient_rejected_mass": 91,
+  "web_fill_ok": 60,
+  "zero_energy_water_or_salt": 34,
+  "zeroed_macros": 4826
+ },
+ "unit_conversion": {
+  "choline_below_0.1_read_as_g": 4,
+  "dropped:vitamins.k (duplicate of minerals.k)": 51,
+  "dropped:vitamins.p (duplicate of minerals.p)": 10,
+  "layout:G-minerals": 8218,
+  "layout:G-vitamins": 8277,
+  "layout:U-minerals": 791,
+  "layout:U-vitamins": 795,
+  "mineral_value_over_100g_read_as_mg": 6,
+  "moved:vitamins.k->minerals.k": 7783,
+  "moved:vitamins.p->minerals.p": 7663,
+  "trace_cu_above_mg_limit_read_as_ug": 2,
+  "trace_fe_above_mg_limit_read_as_ug": 1,
+  "trace_mn_above_mg_limit_read_as_ug": 1,
+  "trace_zn_above_mg_limit_read_as_ug": 1
+ },
+ "per_serving_rescaled": [
+  {
+   "name": "биггер оригинальный",
+   "brand": "kfc",
+   "serving_g": 258.0,
+   "factor": 0.3876
+  },
+  {
+   "name": "биггер острый",
+   "brand": "kfc",
+   "serving_g": 258.0,
+   "factor": 0.3876
+  },
+  {
+   "name": "боксмастер из тостера оригинальный",
+   "brand": "kfc",
+   "serving_g": 253.0,
+   "factor": 0.3953
+  },
+  {
+   "name": "боксмастер из тостера острый",
+   "brand": "kfc",
+   "serving_g": 253.0,
+   "factor": 0.3953
+  }
+ ],
+ "conflicts": [
+  {
+   "key": "абрикосовый джем||",
+   "lines": [
+    101,
+    102
+   ],
+   "energies": [
+    276,
+    42.7
+   ],
+   "chosen_energy": 276,
+   "forced": false
+  },
+  {
+   "key": "абрикосы, обработанные сульфитами||сушеное",
+   "lines": [
+    122,
+    123
+   ],
+   "energies": [
+    320,
+    126
+   ],
+   "chosen_energy": 320,
+   "forced": false
+  },
+  {
+   "key": "апельсиновый сок (концентрат)||замороженное",
+   "lines": [
+    344,
+    345
+   ],
+   "energies": [
+    148,
+    37
+   ],
+   "chosen_energy": 148,
+   "forced": false
+  },
+  {
+   "key": "баранина||тушеное",
+   "lines": [
+    648,
+    651
+   ],
+   "energies": [
+    191,
+    268.0
+   ],
+   "chosen_energy": 191,
+   "forced": false
+  },
+  {
+   "key": "баранина, ребра||жареное на открытом огне",
+   "lines": [
+    694,
+    695
+   ],
+   "energies": [
+    340,
+    235
+   ],
+   "chosen_energy": 235,
+   "forced": false
+  },
+  {
+   "key": "ветчина, нарезка на кости||жареное на сковороде",
+   "lines": [
+    2157,
+    2158
+   ],
+   "energies": [
+    181,
+    122
+   ],
+   "chosen_energy": 181,
+   "forced": false
+  },
+  {
+   "key": "вишня||консервированное",
+   "lines": [
+    2324,
+    2326
+   ],
+   "energies": [
+    70,
+    42
+   ],
+   "chosen_energy": 70,
+   "forced": false
+  },
+  {
+   "key": "говядина||вареное",
+   "lines": [
+    2563,
+    2566
+   ],
+   "energies": [
+    165,
+    254
+   ],
+   "chosen_energy": 165,
+   "forced": false
+  },
+  {
+   "key": "горох||вареное",
+   "lines": [
+    3065,
+    3067
+   ],
+   "energies": [
+    60.0,
+    130
+   ],
+   "chosen_energy": 130,
+   "forced": false
+  },
+  {
+   "key": "груши||сушеное",
+   "lines": [
+    3538,
+    3539,
+    3540
+   ],
+   "energies": [
+    127,
+    140,
+    255.5
+   ],
+   "chosen_energy": 255.5,
+   "forced": true
+  },
+  {
+   "key": "душица||",
+   "lines": [
+    4096,
+    4097
+   ],
+   "energies": [
+    271.0,
+    25.0
+   ],
+   "chosen_energy": 271.0,
+   "forced": false
+  },
+  {
+   "key": "жир бараний||сырое",
+   "lines": [
+    4203,
+    4204
+   ],
+   "energies": [
+    902,
+    648
+   ],
+   "chosen_energy": 902,
+   "forced": true
+  },
+  {
+   "key": "индейка||вареное",
+   "lines": [
+    4795,
+    4797
+   ],
+   "energies": [
+    195.0,
+    273
+   ],
+   "chosen_energy": 273,
+   "forced": false
+  },
+  {
+   "key": "инжир||сушеное",
+   "lines": [
+    4946,
+    4948
+   ],
+   "energies": [
+    255.0,
+    107
+   ],
+   "chosen_energy": 255.0,
+   "forced": false
+  },
+  {
+   "key": "кальмар|ашан|горячего копчения",
+   "lines": [
+    5356,
+    5357
+   ],
+   "energies": [
+    335,
+    110
+   ],
+   "chosen_energy": 110,
+   "forced": false
+  },
+  {
+   "key": "картофель с грибами||запеченое в духовке",
+   "lines": [
+    5695,
+    5696
+   ],
+   "energies": [
+    92.3,
+    159.3
+   ],
+   "chosen_energy": 92.3,
+   "forced": false
+  },
+  {
+   "key": "картофель-фри||запеченое в духовке",
+   "lines": [
+    5749,
+    5752,
+    5754
+   ],
+   "energies": [
+    168,
+    333,
+    194
+   ],
+   "chosen_energy": 194,
+   "forced": false
+  },
+  {
+   "key": "клюквенный сок-коктейль (концентрат)||замороженное",
+   "lines": [
+    6304,
+    6305
+   ],
+   "energies": [
+    201,
+    47
+   ],
+   "chosen_energy": 201,
+   "forced": false
+  },
+  {
+   "key": "кока-кола energy|coca-cola|",
+   "lines": [
+    6340,
+    6341
+   ],
+   "energies": [
+    42,
+    1
+   ],
+   "chosen_energy": 42,
+   "forced": false
+  },
+  {
+   "key": "конина||тушеное",
+   "lines": [
+    6762,
+    6763
+   ],
+   "energies": [
+    214.0,
+    150
+   ],
+   "chosen_energy": 150,
+   "forced": false
+  },
+  {
+   "key": "куриные крылышки||тушеное",
+   "lines": [
+    7870,
+    7875
+   ],
+   "energies": [
+    249,
+    57.6
+   ],
+   "chosen_energy": 249,
+   "forced": false
+  },
+  {
+   "key": "курица||вареное",
+   "lines": [
+    7996,
+    8001
+   ],
+   "energies": [
+    177,
+    244
+   ],
+   "chosen_energy": 177,
+   "forced": false
+  },
+  {
+   "key": "курица||тушеное",
+   "lines": [
+    7997,
+    8002
+   ],
+   "energies": [
+    177,
+    285
+   ],
+   "chosen_energy": 285,
+   "forced": false
+  },
+  {
+   "key": "лимонад, концентрат||замороженное",
+   "lines": [
+    8541,
+    8542,
+    8543,
+    8544
+   ],
+   "energies": [
+    196,
+    40,
+    192,
+    43
+   ],
+   "chosen_energy": 196,
+   "forced": false
+  },
+  {
+   "key": "майонез||",
+   "lines": [
+    8815,
+    8816
+   ],
+   "energies": [
+    680.0,
+    250
+   ],
+   "chosen_energy": 680.0,
+   "forced": true
+  },
+  {
+   "key": "малина красная||замороженное",
+   "lines": [
+    9067,
+    9068
+   ],
+   "energies": [
+    56,
+    103
+   ],
+   "chosen_energy": 56,
+   "forced": false
+  },
+  {
+   "key": "моллюск двустворчатый||консервированное",
+   "lines": [
+    9757,
+    9758
+   ],
+   "energies": [
+    2,
+    142
+   ],
+   "chosen_energy": 142,
+   "forced": false
+  },
+  {
+   "key": "морковь||сушеное",
+   "lines": [
+    10105,
+    10131,
+    10141
+   ],
+   "energies": [
+    335,
+    341,
+    25
+   ],
+   "chosen_energy": 335,
+   "forced": true
+  },
+  {
+   "key": "напиток, с ароматом апельсина, на завтрак, с мякотью (концентрат)||замороженное",
+   "lines": [
+    10765,
+    10766
+   ],
+   "energies": [
+    172,
+    49
+   ],
+   "chosen_energy": 172,
+   "forced": false
+  },
+  {
+   "key": "окунь речной||сырое",
+   "lines": [
+    11435,
+    11436
+   ],
+   "energies": [
+    82.0,
+    114
+   ],
+   "chosen_energy": 114,
+   "forced": false
+  },
+  {
+   "key": "осетр||сырое",
+   "lines": [
+    11621,
+    11622,
+    11624
+   ],
+   "energies": [
+    163.0,
+    105,
+    105
+   ],
+   "chosen_energy": 105,
+   "forced": false
+  },
+  {
+   "key": "паста||",
+   "lines": [
+    11766,
+    11767
+   ],
+   "energies": [
+    350,
+    158
+   ],
+   "chosen_energy": 350,
+   "forced": false
+  },
+  {
+   "key": "персики||сушеное",
+   "lines": [
+    12107,
+    12108,
+    12112
+   ],
+   "energies": [
+    77,
+    103,
+    325
+   ],
+   "chosen_energy": 325,
+   "forced": true
+  },
+  {
+   "key": "ребра, баранина||замороженное",
+   "lines": [
+    14003,
+    14004
+   ],
+   "energies": [
+    196,
+    311
+   ],
+   "chosen_energy": 196,
+   "forced": false
+  },
+  {
+   "key": "салат витаминка||",
+   "lines": [
+    14735,
+    14736
+   ],
+   "energies": [
+    197.1,
+    137.0
+   ],
+   "chosen_energy": 197.1,
+   "forced": false
+  },
+  {
+   "key": "салат красная шапочка||",
+   "lines": [
+    14977,
+    14978
+   ],
+   "energies": [
+    38.7,
+    288.0
+   ],
+   "chosen_energy": 288.0,
+   "forced": false
+  },
+  {
+   "key": "свинина||жареное",
+   "lines": [
+    15676,
+    15682
+   ],
+   "energies": [
+    489.0,
+    196
+   ],
+   "chosen_energy": 196,
+   "forced": false
+  },
+  {
+   "key": "свинина||тушеное",
+   "lines": [
+    15684,
+    15685
+   ],
+   "energies": [
+    349,
+    200
+   ],
+   "chosen_energy": 349,
+   "forced": false
+  },
+  {
+   "key": "свинина, карбонат||печеное",
+   "lines": [
+    15726,
+    15728
+   ],
+   "energies": [
+    192,
+    117
+   ],
+   "chosen_energy": 117,
+   "forced": false
+  },
+  {
+   "key": "свинина, лопаточная часть корейки без кости||печеное",
+   "lines": [
+    15782,
+    15783
+   ],
+   "energies": [
+    123,
+    175
+   ],
+   "chosen_energy": 123,
+   "forced": false
+  },
+  {
+   "key": "свиные ребра||копчено-вареное",
+   "lines": [
+    15914,
+    15929
+   ],
+   "energies": [
+    535.0,
+    315.0
+   ],
+   "chosen_energy": 315.0,
+   "forced": true
+  },
+  {
+   "key": "скумбрия натуральная||консервированное",
+   "lines": [
+    16217,
+    16218
+   ],
+   "energies": [
+    317.0,
+    200
+   ],
+   "chosen_energy": 200,
+   "forced": false
+  },
+  {
+   "key": "сок-напиток и цитрусовых (концентрат)||замороженное",
+   "lines": [
+    16809,
+    16810
+   ],
+   "energies": [
+    162,
+    46
+   ],
+   "chosen_energy": 162,
+   "forced": false
+  },
+  {
+   "key": "сом||сырое",
+   "lines": [
+    16867,
+    16868
+   ],
+   "energies": [
+    143.0,
+    95
+   ],
+   "chosen_energy": 143.0,
+   "forced": false
+  },
+  {
+   "key": "творог, 4% жира||",
+   "lines": [
+    18712,
+    18713
+   ],
+   "energies": [
+    84,
+    136
+   ],
+   "chosen_energy": 84,
+   "forced": false
+  },
+  {
+   "key": "томатное пюре||консервированное",
+   "lines": [
+    19183,
+    19184
+   ],
+   "energies": [
+    66,
+    38
+   ],
+   "chosen_energy": 38,
+   "forced": false
+  },
+  {
+   "key": "томатный соус||",
+   "lines": [
+    19199,
+    19200
+   ],
+   "energies": [
+    80,
+    24
+   ],
+   "chosen_energy": 80,
+   "forced": false
+  },
+  {
+   "key": "тортилья||",
+   "lines": [
+    19428,
+    19430
+   ],
+   "energies": [
+    476,
+    260
+   ],
+   "chosen_energy": 260,
+   "forced": true
+  },
+  {
+   "key": "треска||консервированное",
+   "lines": [
+    19493,
+    19506
+   ],
+   "energies": [
+    105.0,
+    290
+   ],
+   "chosen_energy": 105.0,
+   "forced": true
+  },
+  {
+   "key": "тыква||печеное",
+   "lines": [
+    19593,
+    19599
+   ],
+   "energies": [
+    45.6,
+    20
+   ],
+   "chosen_energy": 20,
+   "forced": false
+  },
+  {
+   "key": "угорь||сырое",
+   "lines": [
+    19732,
+    19733
+   ],
+   "energies": [
+    332.0,
+    184
+   ],
+   "chosen_energy": 184,
+   "forced": false
+  },
+  {
+   "key": "утка||вареное",
+   "lines": [
+    19843,
+    19846
+   ],
+   "energies": [
+    248.0,
+    385
+   ],
+   "chosen_energy": 248.0,
+   "forced": false
+  },
+  {
+   "key": "форель||печеное",
+   "lines": [
+    20309,
+    20312
+   ],
+   "energies": [
+    86.4,
+    190
+   ],
+   "chosen_energy": 190,
+   "forced": false
+  },
+  {
+   "key": "фруктовый пунш, напиток (концентрат)||замороженное",
+   "lines": [
+    20403,
+    20404
+   ],
+   "energies": [
+    162,
+    46
+   ],
+   "chosen_energy": 162,
+   "forced": false
+  },
+  {
+   "key": "фруктовый пунш, сок-напиток (концентрат)||замороженное",
+   "lines": [
+    20407,
+    20408
+   ],
+   "energies": [
+    175,
+    42
+   ],
+   "chosen_energy": 175,
+   "forced": false
+  },
+  {
+   "key": "хлебные сухарики, хлеб из сухой смеси||",
+   "lines": [
+    20756,
+    20757
+   ],
+   "energies": [
+    386,
+    195
+   ],
+   "chosen_energy": 195,
+   "forced": false
+  },
+  {
+   "key": "цыплята-бройлеры, крылышки||тушеное",
+   "lines": [
+    21087,
+    21088
+   ],
+   "energies": [
+    181,
+    249
+   ],
+   "chosen_energy": 181,
+   "forced": false
+  },
+  {
+   "key": "энергетический напиток, amp||",
+   "lines": [
+    22006,
+    22007
+   ],
+   "energies": [
+    46,
+    2
+   ],
+   "chosen_energy": 46,
+   "forced": false
+  },
+  {
+   "key": "энергетический напиток, rockstar||",
+   "lines": [
+    22011,
+    22012
+   ],
+   "energies": [
+    58,
+    4
+   ],
+   "chosen_energy": 58,
+   "forced": false
+  },
+  {
+   "key": "энергетический напиток, vault zero, со вкусом цитрусовых||",
+   "lines": [
+    22013,
+    22014
+   ],
+   "energies": [
+    1,
+    49
+   ],
+   "chosen_energy": 1,
+   "forced": true
+  },
+  {
+   "key": "яблоко||сушеное",
+   "lines": [
+    22035,
+    22048,
+    22049,
+    22068,
+    22069
+   ],
+   "energies": [
+    274.0,
+    57,
+    83,
+    346,
+    243
+   ],
+   "chosen_energy": 243,
+   "forced": true
+  },
+  {
+   "key": "яблочный сок (концентрат)||замороженное",
+   "lines": [
+    22114,
+    22115
+   ],
+   "energies": [
+    166,
+    47
+   ],
+   "chosen_energy": 166,
+   "forced": false
+  },
+  {
+   "key": "яблочный соус||консервированное",
+   "lines": [
+    22120,
+    22121,
+    22122,
+    22123
+   ],
+   "energies": [
+    42,
+    42,
+    68,
+    76
+   ],
+   "chosen_energy": 42,
+   "forced": false
+  }
+ ],
+ "unmerged_candidates": [
+  {
+   "names": [
+    "апельсин с цедрой",
+    "цедра апельсина"
+   ],
+   "brand": null,
+   "cook": null,
+   "energy": [
+    63,
+    16.0
+   ],
+   "lines": [
+    [
+     318
+    ],
+    [
+     20964
+    ]
+   ]
+  },
+  {
+   "names": [
+    "блинный пирог с яблоками",
+    "блинный пирог с яблоком"
+   ],
+   "brand": null,
+   "cook": null,
+   "energy": [
+    180.9,
+    101.6
+   ],
+   "lines": [
+    [
+     1179
+    ],
+    [
+     1180
+    ]
+   ]
+  },
+  {
+   "names": [
+    "бутерброд из яиц",
+    "бутерброд с яйцом"
+   ],
+   "brand": null,
+   "cook": null,
+   "energy": [
+    177.1,
+    287.2
+   ],
+   "lines": [
+    [
+     1649
+    ],
+    [
+     1692
+    ]
+   ]
+  },
+  {
+   "names": [
+    "бутерброд шпроты с огурцами",
+    "бутерброд со шпротами и огурцом"
+   ],
+   "brand": null,
+   "cook": null,
+   "energy": [
+    297.6,
+    213.1
+   ],
+   "lines": [
+    [
+     1700
+    ],
+    [
+     1785
+    ]
+   ]
+  },
+  {
+   "names": [
+    "верхняя часть окорока на кости, ветчина",
+    "ветчина, верхняя часть окорока на кости"
+   ],
+   "brand": null,
+   "cook": null,
+   "energy": [
+    176,
+    125
+   ],
+   "lines": [
+    [
+     2071
+    ],
+    [
+     2150
+    ]
+   ]
+  },
+  {
+   "names": [
+    "ветчина из индейки",
+    "ветчина с индейкой"
+   ],
+   "brand": "черкизово",
+   "cook": null,
+   "energy": [
+    122,
+    83
+   ],
+   "lines": [
+    [
+     2106
+    ],
+    [
+     2141
+    ]
+   ]
+  },
+  {
+   "names": [
+    "глазированные сырки с сухофруктами",
+    "сырки глазированные с сухофруктами"
+   ],
+   "brand": null,
+   "cook": null,
+   "energy": [
+    217.6,
+    311.6
+   ],
+   "lines": [
+    [
+     2540
+    ],
+    [
+     18320
+    ]
+   ]
+  },
+  {
+   "names": [
+    "желе из вишни и йогурта",
+    "желе из йогурта с вишней"
+   ],
+   "brand": null,
+   "cook": null,
+   "energy": [
+    98.3,
+    67.0
+   ],
+   "lines": [
+    [
+     4157
+    ],
+    [
+     4158
+    ]
+   ]
+  },
+  {
+   "names": [
+    "запеканка из творога с яблоком",
+    "запеканка с творогом и яблоками"
+   ],
+   "brand": null,
+   "cook": null,
+   "energy": [
+    118.4,
+    81.6
+   ],
+   "lines": [
+    [
+     4465
+    ],
+    [
+     4482
+    ]
+   ]
+  },
+  {
+   "names": [
+    "кабачки",
+    "кабачок"
+   ],
+   "brand": null,
+   "cook": "печеное",
+   "energy": [
+    140,
+    15
+   ],
+   "lines": [
+    [
+     5240
+    ],
+    [
+     5304
+    ]
+   ]
+  },
+  {
+   "names": [
+    "картофель в кожуре",
+    "картофель, кожура"
+   ],
+   "brand": null,
+   "cook": "запеченое",
+   "energy": [
+    93,
+    198
+   ],
+   "lines": [
+    [
+     5651
+    ],
+    [
+     5676
+    ]
+   ]
+  },
+  {
+   "names": [
+    "картофель-пюре в гранулах, с молоком",
+    "картофель-пюре, в гранулах, с молоком"
+   ],
+   "brand": null,
+   "cook": "сушеное",
+   "energy": [
+    116,
+    357
+   ],
+   "lines": [
+    [
+     5747
+    ],
+    [
+     5748
+    ]
+   ]
+  },
+  {
+   "names": [
+    "котлета из индейки",
+    "котлеты из индейки"
+   ],
+   "brand": null,
+   "cook": null,
+   "energy": [
+    155.0,
+    220.0
+   ],
+   "lines": [
+    [
+     6994
+    ],
+    [
+     7040
+    ]
+   ]
+  },
+  {
+   "names": [
+    "куриная котлета",
+    "куриные котлеты"
+   ],
+   "brand": null,
+   "cook": null,
+   "energy": [
+    231.0,
+    143.9
+   ],
+   "lines": [
+    [
+     7756
+    ],
+    [
+     7859
+    ]
+   ]
+  },
+  {
+   "names": [
+    "куриное крылышко",
+    "куриные крылышки"
+   ],
+   "brand": "kfc",
+   "cook": null,
+   "energy": [
+    678,
+    423
+   ],
+   "lines": [
+    [
+     7791
+    ],
+    [
+     7867
+    ]
+   ]
+  },
+  {
+   "names": [
+    "куриный суп с лапшой",
+    "куриный суп-лапша"
+   ],
+   "brand": null,
+   "cook": null,
+   "energy": [
+    43.0,
+    69.6
+   ],
+   "lines": [
+    [
+     7966
+    ],
+    [
+     7970
+    ]
+   ]
+  },
+  {
+   "names": [
+    "курица с рисом",
+    "рис с курицей"
+   ],
+   "brand": null,
+   "cook": null,
+   "energy": [
+    174,
+    125.4
+   ],
+   "lines": [
+    [
+     8043
+    ],
+    [
+     14200
+    ]
+   ]
+  },
+  {
+   "names": [
+    "лосось стейк",
+    "стейк лосося"
+   ],
+   "brand": "ашан",
+   "cook": null,
+   "energy": [
+    153,
+    220
+   ],
+   "lines": [
+    [
+     8696
+    ],
+    [
+     17301
+    ]
+   ]
+  },
+  {
+   "names": [
+    "молоко сгущенное",
+    "сгущенное молоко"
+   ],
+   "brand": null,
+   "cook": null,
+   "energy": [
+    131.0,
+    320.0
+   ],
+   "lines": [
+    [
+     9920
+    ],
+    [
+     15944,
+     15945
+    ]
+   ]
+  },
+  {
+   "names": [
+    "молоко сгущенное обезжиренное",
+    "сгущенное обезжиренное молоко"
+   ],
+   "brand": null,
+   "cook": null,
+   "energy": [
+    259,
+    80.0
+   ],
+   "lines": [
+    [
+     9932
+    ],
+    [
+     15946
+    ]
+   ]
+  },
+  {
+   "names": [
+    "насыпной яблочный пирог",
+    "яблочный насыпной пирог"
+   ],
+   "brand": null,
+   "cook": null,
+   "energy": [
+    142.5,
+    244.8
+   ],
+   "lines": [
+    [
+     10811
+    ],
+    [
+     22102
+    ]
+   ]
+  },
+  {
+   "names": [
+    "омлет с сыром",
+    "сыр в омлете"
+   ],
+   "brand": null,
+   "cook": null,
+   "energy": [
+    342.0,
+    171.4
+   ],
+   "lines": [
+    [
+     11546
+    ],
+    [
+     17879
+    ]
+   ]
+  },
+  {
+   "names": [
+    "острые стрипсы",
+    "стрипс острый"
+   ],
+   "brand": "kfc",
+   "cook": null,
+   "energy": [
+    343,
+    205
+   ],
+   "lines": [
+    [
+     11640
+    ],
+    [
+     17352
+    ]
+   ]
+  },
+  {
+   "names": [
+    "персик",
+    "персики"
+   ],
+   "brand": null,
+   "cook": "сушеное",
+   "energy": [
+    271.75,
+    103
+   ],
+   "lines": [
+    [
+     12101
+    ],
+    [
+     12107,
+     12108,
+     12112
+    ]
+   ]
+  },
+  {
+   "names": [
+    "пирог с бананом и персиком",
+    "пирог с персиками и бананами"
+   ],
+   "brand": null,
+   "cook": null,
+   "energy": [
+    253.4,
+    94.2
+   ],
+   "lines": [
+    [
+     12645
+    ],
+    [
+     12666
+    ]
+   ]
+  },
+  {
+   "names": [
+    "пицца в рулете",
+    "пицца рулет"
+   ],
+   "brand": null,
+   "cook": null,
+   "energy": [
+    416.9,
+    204.4
+   ],
+   "lines": [
+    [
+     12861
+    ],
+    [
+     12881
+    ]
+   ]
+  },
+  {
+   "names": [
+    "пицца на тофу",
+    "тофу-пицца"
+   ],
+   "brand": null,
+   "cook": null,
+   "energy": [
+    83.7,
+    119.2
+   ],
+   "lines": [
+    [
+     12875
+    ],
+    [
+     19475
+    ]
+   ]
+  },
+  {
+   "names": [
+    "рыба в маринаде",
+    "рыба под маринадом"
+   ],
+   "brand": null,
+   "cook": null,
+   "energy": [
+    69.3,
+    189.4
+   ],
+   "lines": [
+    [
+     14540
+    ],
+    [
+     14556
+    ]
+   ]
+  },
+  {
+   "names": [
+    "рыбная котлета",
+    "рыбные котлеты"
+   ],
+   "brand": null,
+   "cook": null,
+   "energy": [
+    192.0,
+    130.1
+   ],
+   "lines": [
+    [
+     14587
+    ],
+    [
+     14601
+    ]
+   ]
+  },
+  {
+   "names": [
+    "салат из кальмара с овощами",
+    "салат с кальмаром и овощами"
+   ],
+   "brand": null,
+   "cook": null,
+   "energy": [
+    70.3,
+    143.3
+   ],
+   "lines": [
+    [
+     14797
+    ],
+    [
+     15150
+    ]
+   ]
+  },
+  {
+   "names": [
+    "салат из капусты и редиса",
+    "салат из капусты с редисом"
+   ],
+   "brand": null,
+   "cook": null,
+   "energy": [
+    53.0,
+    111.3
+   ],
+   "lines": [
+    [
+     14803
+    ],
+    [
+     14813
+    ]
+   ]
+  },
+  {
+   "names": [
+    "салат из капусты с кукурузой",
+    "салат с капустой и кукурузой"
+   ],
+   "brand": null,
+   "cook": null,
+   "energy": [
+    88.9,
+    58.2
+   ],
+   "lines": [
+    [
+     14809
+    ],
+    [
+     15152
+    ]
+   ]
+  },
+  {
+   "names": [
+    "салат из капусты с огурцами",
+    "салат с капустой и огурцом"
+   ],
+   "brand": null,
+   "cook": null,
+   "energy": [
+    48.7,
+    28.3
+   ],
+   "lines": [
+    [
+     14811
+    ],
+    [
+     15153
+    ]
+   ]
+  },
+  {
+   "names": [
+    "салат из овощей с моцареллой",
+    "салат с моцареллой и овощами"
+   ],
+   "brand": null,
+   "cook": null,
+   "energy": [
+    165.0,
+    81.5
+   ],
+   "lines": [
+    [
+     14860
+    ],
+    [
+     15217
+    ]
+   ]
+  },
+  {
+   "names": [
+    "салат из тунца",
+    "салат с тунцом"
+   ],
+   "brand": null,
+   "cook": null,
+   "energy": [
+    201.45,
+    80.7
+   ],
+   "lines": [
+    [
+     14925
+    ],
+    [
+     15261
+    ]
+   ]
+  },
+  {
+   "names": [
+    "салат из цветной капусты",
+    "салат с цветной капустой"
+   ],
+   "brand": null,
+   "cook": null,
+   "energy": [
+    54.85,
+    103.3
+   ],
+   "lines": [
+    [
+     14934,
+     14935
+    ],
+    [
+     15281
+    ]
+   ]
+  },
+  {
+   "names": [
+    "салат кальмары",
+    "салат с кальмарами"
+   ],
+   "brand": null,
+   "cook": null,
+   "energy": [
+    240.0,
+    104.2
+   ],
+   "lines": [
+    [
+     14951
+    ],
+    [
+     15146
+    ]
+   ]
+  },
+  {
+   "names": [
+    "салат крабовые палочки",
+    "салат с крабовыми палочками"
+   ],
+   "brand": null,
+   "cook": null,
+   "energy": [
+    217.0,
+    148.0
+   ],
+   "lines": [
+    [
+     14972
+    ],
+    [
+     15170
+    ]
+   ]
+  },
+  {
+   "names": [
+    "салат с авокадо и креветками",
+    "салат с креветками и авокадо"
+   ],
+   "brand": null,
+   "cook": null,
+   "energy": [
+    142.9,
+    81.3
+   ],
+   "lines": [
+    [
+     15099
+    ],
+    [
+     15175
+    ]
+   ]
+  },
+  {
+   "names": [
+    "свинина, мясо с ребер средней части",
+    "свинина, ребра средней части с мясом"
+   ],
+   "brand": null,
+   "cook": null,
+   "energy": [
+    211,
+    136
+   ],
+   "lines": [
+    [
+     15794
+    ],
+    [
+     15838
+    ]
+   ]
+  },
+  {
+   "names": [
+    "сэндвич курица",
+    "сэндвич с курицей"
+   ],
+   "brand": "ашан",
+   "cook": null,
+   "energy": [
+    306,
+    438
+   ],
+   "lines": [
+    [
+     18525
+    ],
+    [
+     18550
+    ]
+   ]
+  },
+  {
+   "names": [
+    "торт из кабачков",
+    "торт кабачковый"
+   ],
+   "brand": null,
+   "cook": null,
+   "energy": [
+    65.8,
+    147.1
+   ],
+   "lines": [
+    [
+     19280
+    ],
+    [
+     19289
+    ]
+   ]
+  },
+  {
+   "names": [
+    "фарш домашний",
+    "фарш по-домашнему"
+   ],
+   "brand": "ашан",
+   "cook": null,
+   "energy": [
+    336,
+    207
+   ],
+   "lines": [
+    [
+     19906
+    ],
+    [
+     19948
+    ]
+   ]
+  },
+  {
+   "names": [
+    "хлебные сухарики, кукурузная мука, из сухой смеси",
+    "хлебные сухарики, кукурузная мука, сухая смесь"
+   ],
+   "brand": null,
+   "cook": null,
+   "energy": [
+    179,
+    389
+   ],
+   "lines": [
+    [
+     20754
+    ],
+    [
+     20755
+    ]
+   ]
+  },
+  {
+   "names": [
+    "яичница в гренках",
+    "яичница с гренками"
+   ],
+   "brand": null,
+   "cook": null,
+   "energy": [
+    256.1,
+    183.5
+   ],
+   "lines": [
+    [
+     22171
+    ],
+    [
+     22178
+    ]
+   ]
+  }
+ ],
+ "web_fill": [
+  {
+   "key": "лед колотый||",
+   "status": "ok",
+   "added": {
+    "energy": 0.0,
+    "protein": 0.0,
+    "fat": 0.0,
+    "carbohydrate": 0.0
+   },
+   "energy_error": null,
+   "source": "knowledge: лёд (вода), 0 ккал"
+  },
+  {
+   "key": "минеральная вода||",
+   "status": "ok",
+   "added": {
+    "energy": 0.0,
+    "protein": 0.0,
+    "fat": 0.0,
+    "carbohydrate": 0.0
+   },
+   "energy_error": null,
+   "source": "knowledge: минеральная вода, 0 ккал"
+  },
+  {
+   "key": "сода пищевая||",
+   "status": "ok",
+   "added": {
+    "energy": 0.0,
+    "protein": 0.0,
+    "fat": 0.0,
+    "carbohydrate": 0.0
+   },
+   "energy_error": null,
+   "source": "knowledge: пищевая сода, 0 ккал"
+  },
+  {
+   "key": "соль йодированная||",
+   "status": "ok",
+   "added": {
+    "energy": 0.0,
+    "protein": 0.0,
+    "fat": 0.0,
+    "carbohydrate": 0.0
+   },
+   "energy_error": null,
+   "source": "knowledge: поваренная соль, 0 ккал"
+  },
+  {
+   "key": "рассол соли||",
+   "status": "ok",
+   "added": {
+    "energy": 0.0,
+    "protein": 0.0,
+    "fat": 0.0,
+    "carbohydrate": 0.0
+   },
+   "energy_error": null,
+   "source": "knowledge: рассол соли, 0 ккал"
+  },
+  {
+   "key": "exponenta high-pro черника-алоэ||",
+   "status": "ok",
+   "added": {
+    "energy": 60,
+    "protein": 12.0,
+    "fat": 0.0,
+    "carbohydrate": 2.5
+   },
+   "energy_error": 0.033,
+   "source": "web: FatSecret/findh.org (Exponenta High-Pro 60 ккал, Б 12); Ж/У в источниках расходятся, выбрано значение, согласованное по Атуотеру"
+  },
+  {
+   "key": "активиа питьевая натуральная||",
+   "status": "ok",
+   "added": {
+    "energy": 52,
+    "protein": 3.2,
+    "fat": 2.4,
+    "carbohydrate": 4.5
+   },
+   "energy_error": 0.008,
+   "source": "web: health-diet.ru, Активиа питьевая натуральная"
+  },
+  {
+   "key": "биолакт кисломолочный|фрутоняня|",
+   "status": "ok",
+   "added": {
+    "energy": 61,
+    "protein": 2.9,
+    "fat": 3.4,
+    "carbohydrate": 4.7
+   },
+   "energy_error": 0.0,
+   "source": "web: health-diet.ru, Биолакт (аналог, точной записи Фрутоняня нет)"
+  },
+  {
+   "key": "булочка для гамбергеров с кунжутом||",
+   "status": "ok",
+   "added": {
+    "energy": 267,
+    "protein": 8.9,
+    "fat": 5.4,
+    "carbohydrate": 45.7
+   },
+   "energy_error": 0.0,
+   "source": "web: health-diet.ru, булочка для гамбургера (аналог)"
+  },
+  {
+   "key": "вермишель myllyn paras||",
+   "status": "ok",
+   "added": {
+    "energy": 344,
+    "protein": 10.4,
+    "fat": 1.1,
+    "carbohydrate": 71.5
+   },
+   "energy_error": 0.019,
+   "source": "web: health-diet.ru, вермишель сухая (аналог, точной записи Myllyn Paras нет)"
+  },
+  {
+   "key": "вермишелька звездочки любопышки|heinz|",
+   "status": "ok",
+   "added": {
+    "energy": 352,
+    "protein": 10.3,
+    "fat": 1.3,
+    "carbohydrate": 73.5
+   },
+   "energy_error": 0.014,
+   "source": "web: Fitatu, Heinz Baby Pasta Stars"
+  },
+  {
+   "key": "винный камень||",
+   "status": "ok",
+   "added": {
+    "energy": 258,
+    "protein": 0.0,
+    "fat": 0.0,
+    "carbohydrate": 61.5
+   },
+   "energy_error": 0.047,
+   "source": "knowledge: USDA SR 'cream of tartar' (по памяти, веб не подтвердил; не усваивается)"
+  },
+  {
+   "key": "горчица белая английская||",
+   "status": "ok",
+   "added": {
+    "energy": 155,
+    "protein": 6.0,
+    "fat": 9.4,
+    "carbohydrate": 11.6
+   },
+   "energy_error": 0.0,
+   "source": "web: health-diet.ru, горчица готовая (диапазон 110-200 ккал, выбрана ближайшая запись)"
+  },
+  {
+   "key": "готовый завтрак kosmostars звездочки и галактики медовые|nestle|",
+   "status": "ok",
+   "added": {
+    "energy": 376,
+    "protein": 7.5,
+    "fat": 4.8,
+    "carbohydrate": 75.6
+   },
+   "energy_error": 0.001,
+   "source": "web: FatSecret, Nestle Kosmostars"
+  },
+  {
+   "key": "грибная икра||",
+   "status": "ok",
+   "added": {
+    "energy": 113,
+    "protein": 3.0,
+    "fat": 10.1,
+    "carbohydrate": 2.5
+   },
+   "energy_error": 0.001,
+   "source": "web: health-diet.ru, грибная икра с шампиньонами и маслом (классический рецепт)"
+  },
+  {
+   "key": "желе dr.oetker со вкусом вишни||",
+   "status": "ok",
+   "added": {
+    "energy": 374,
+    "protein": 13.1,
+    "fat": 0.0,
+    "carbohydrate": 80.4
+   },
+   "energy_error": 0.0,
+   "source": "web: health-diet.ru, сухая смесь желе Dr.Oetker (порошок, вкус не уточнён); средняя уверенность"
+  },
+  {
+   "key": "йогурт активиa мюсли и киви||",
+   "status": "ok",
+   "added": {
+    "energy": 103,
+    "protein": 4.0,
+    "fat": 3.0,
+    "carbohydrate": 15.0
+   },
+   "energy_error": 0.0,
+   "source": "web: health-diet.ru, Активиа киви-мюсли (101-109 ккал в источниках)"
+  },
+  {
+   "key": "йогурт активиa натуральный||",
+   "status": "ok",
+   "added": {
+    "energy": 75,
+    "protein": 4.5,
+    "fat": 3.5,
+    "carbohydrate": 6.3
+   },
+   "energy_error": 0.004,
+   "source": "web: health-diet.ru, Активиа натуральная 3,5%"
+  },
+  {
+   "key": "кокосовая манна nutiva органическая||",
+   "status": "ok",
+   "added": {
+    "energy": 714,
+    "protein": 7.1,
+    "fat": 64.3,
+    "carbohydrate": 21.4
+   },
+   "energy_error": 0.03,
+   "source": "web: eatthismuch/FatSecret, Nutiva Coconut Manna (пересчёт с порции 14 г)"
+  },
+  {
+   "key": "лазанья barilla||",
+   "status": "ok",
+   "added": {
+    "energy": 359,
+    "protein": 12.5,
+    "fat": 2.0,
+    "carbohydrate": 71.2
+   },
+   "energy_error": 0.017,
+   "source": "web: FatSecret/OpenFoodFacts, Barilla Lasagne (сухие листы)"
+  },
+  {
+   "key": "лапша buitoni феттучине гнезда||",
+   "status": "ok",
+   "added": {
+    "energy": 352,
+    "protein": 12.0,
+    "fat": 1.5,
+    "carbohydrate": 72.0
+   },
+   "energy_error": 0.007,
+   "source": "estimate: сухая паста из твёрдой пшеницы (найденные для Buitoni 277 ккал относятся к свежей пасте); низкая уверенность"
+  },
+  {
+   "key": "легкий сыр из кешью||",
+   "status": "ok",
+   "added": {
+    "energy": 553,
+    "protein": 18.2,
+    "fat": 43.9,
+    "carbohydrate": 30.2
+   },
+   "energy_error": 0.065,
+   "source": "web: health-diet.ru, ореховый сыр (аналог, точной записи нет); низкая уверенность"
+  },
+  {
+   "key": "макароны makfa гречневые||",
+   "status": "ok",
+   "added": {
+    "energy": 350,
+    "protein": 11.0,
+    "fat": 1.3,
+    "carbohydrate": 72.0
+   },
+   "energy_error": 0.018,
+   "source": "web: health-diet.ru, макароны Makfa (в источнике найдена только энергия 350 ккал для гречневых, БЖУ взяты у обычных макарон Makfa); низкая уверенность"
+  },
+  {
+   "key": "молоко из кешью органическое ecomil||",
+   "status": "ok",
+   "added": {
+    "energy": 37,
+    "protein": 1.0,
+    "fat": 2.8,
+    "carbohydrate": 1.6
+   },
+   "energy_error": 0.038,
+   "source": "web: FatSecret, Ecomil напиток из кешью"
+  },
+  {
+   "key": "напиток nemoloko овсяное классическое 3.2%||",
+   "status": "ok",
+   "added": {
+    "energy": 60,
+    "protein": 1.0,
+    "carbohydrate": 6.5
+   },
+   "energy_error": 0.02,
+   "source": "web: health-diet.ru, Не молоко овсяное классическое 3,2%"
+  },
+  {
+   "key": "паста арахисовая bombbar||",
+   "status": "ok",
+   "added": {
+    "energy": 557,
+    "protein": 28.0,
+    "fat": 45.0,
+    "carbohydrate": 10.0
+   },
+   "energy_error": 0.0,
+   "source": "web: health-diet.ru, Арахисовая паста Bombbar"
+  },
+  {
+   "key": "паста карри желтая aroy-d|aroy-d|",
+   "status": "ok",
+   "added": {
+    "energy": 134,
+    "protein": 3.8,
+    "fat": 4.2,
+    "carbohydrate": 18.0
+   },
+   "energy_error": 0.067,
+   "source": "web: FatSecret, Aroy-D Yellow Curry Paste"
+  },
+  {
+   "key": "паста карри красная aroy-d|aroy-d|",
+   "status": "ok",
+   "added": {
+    "energy": 118,
+    "protein": 4.4,
+    "fat": 6.4,
+    "carbohydrate": 9.0
+   },
+   "energy_error": 0.058,
+   "source": "web: zakaz.ua/gurkerl.at, Aroy-D Red Curry Paste"
+  },
+  {
+   "key": "паста том ям aroy-d|aroy-d|",
+   "status": "ok",
+   "added": {
+    "energy": 273,
+    "protein": 4.1,
+    "fat": 21.0,
+    "carbohydrate": 14.0
+   },
+   "energy_error": 0.042,
+   "source": "web: Ozon/FatSecret/health-diet.ru, Aroy-D Tom Yum Paste"
+  },
+  {
+   "key": "печенье дымка добрые сладости полезное со злаками сахарное||",
+   "status": "ok",
+   "added": {
+    "energy": 394,
+    "protein": 8.0,
+    "fat": 11.1,
+    "carbohydrate": 65.5
+   },
+   "energy_error": 0.0,
+   "source": "web: OpenFoodFacts, печенье сахарное Дымка классическое (аналог, точной записи «со злаками» нет); низкая уверенность"
+  },
+  {
+   "key": "пудинг dr.oetker классический с ванильным вкусом||",
+   "status": "ok",
+   "added": {
+    "energy": 351,
+    "protein": 0.3,
+    "fat": 0.4,
+    "carbohydrate": 86.0
+   },
+   "energy_error": 0.006,
+   "source": "web: FatSecret.de, Dr.Oetker Original Pudding Vanille (сухая смесь, немецкий аналог)"
+  },
+  {
+   "key": "сыр hochland плавленый с ветчиной ломтики||",
+   "status": "ok",
+   "added": {
+    "energy": 288,
+    "protein": 9.0,
+    "fat": 26.0,
+    "carbohydrate": 4.5
+   },
+   "energy_error": 0.0,
+   "source": "web: health-diet.ru, плавленый сыр Hochland с ветчиной (OpenFoodFacts: ~300 ккал)"
+  },
+  {
+   "key": "сыр hochland плавленый сэндвич ломтики||",
+   "status": "ok",
+   "added": {
+    "energy": 283,
+    "protein": 15.0,
+    "fat": 23.0,
+    "carbohydrate": 4.0
+   },
+   "energy_error": 0.0,
+   "source": "web: health-diet.ru, ломтевой плавленый сыр Hochland (аналог, «сэндвич» точно не найден); средняя уверенность"
+  },
+  {
+   "key": "сыр premier of taste мягкий с зеленью и огурчиком||",
+   "status": "ok",
+   "added": {
+    "energy": 182,
+    "protein": 4.4,
+    "fat": 16.9,
+    "carbohydrate": 2.8
+   },
+   "energy_error": 0.006,
+   "source": "web: health-diet.ru, мягкий сыр с зеленью и огурчиком (без бренда); низкая уверенность"
+  },
+  {
+   "key": "протеин dymatize iso-100||",
+   "status": "ok",
+   "added": {
+    "fat": 1.0,
+    "carbohydrate": 3.0
+   },
+   "energy_error": 0.002,
+   "source": "estimate: изолят сывороточного белка; Б 89,3 и 379 ккал уже в каталоге, Ж/У подобраны по этикетке (Б 25 г / Ж 0,5 г / У 2 г на порцию) так, чтобы сошлась энергия; низкая уверенность"
+  },
+  {
+   "key": "протеин jarrow formulas из семян тыквы||",
+   "status": "ok",
+   "added": {
+    "energy": 400,
+    "protein": 68.0,
+    "fat": 7.0,
+    "carbohydrate": 15.0
+   },
+   "energy_error": 0.013,
+   "source": "web: eatthismuch/NOW, Jarrow Organic Pumpkin Seed Protein (60 ккал на 15 г; БЖУ по долям калорий 68/17/15%); средняя уверенность"
+  },
+  {
+   "key": "протеин syntrax matrix 2.0||",
+   "status": "ok",
+   "added": {
+    "energy": 387,
+    "protein": 74.2,
+    "fat": 6.5,
+    "carbohydrate": 9.7
+   },
+   "energy_error": 0.018,
+   "source": "catalog: запись «syntrax matrix 2.0» (тот же продукт; web даёт 396/75,9/6,6/9,9 для Matrix)"
+  },
+  {
+   "key": "протеин syntrax matrix orange cream||",
+   "status": "ok",
+   "added": {
+    "energy": 387,
+    "protein": 74.2,
+    "fat": 6.5,
+    "carbohydrate": 9.7
+   },
+   "energy_error": 0.018,
+   "source": "catalog: запись «syntrax matrix 2.0» (вкус не меняет макросы существенно); средняя уверенность"
+  },
+  {
+   "key": "соус monini glaze бальзамический||",
+   "status": "ok",
+   "added": {
+    "energy": 189,
+    "protein": 0.1,
+    "fat": 0.0,
+    "carbohydrate": 45.0
+   },
+   "energy_error": 0.046,
+   "source": "web: Fitatu/FatSecret.pl, Monini Glaze Aceto Balsamico (159-189 ккал в источниках)"
+  },
+  {
+   "key": "соус майонезный соевый классический|вкусвилл|",
+   "status": "ok",
+   "added": {
+    "energy": 185
+   },
+   "energy_error": null,
+   "source": "web: vkusvill.ru, карточка товара (указана только энергия 185 ккал; БЖУ не найдены)"
+  },
+  {
+   "key": "соус соевый kikkoman||",
+   "status": "ok",
+   "added": {
+    "energy": 73,
+    "protein": 10.3,
+    "fat": 0.0,
+    "carbohydrate": 8.1
+   },
+   "energy_error": 0.008,
+   "source": "web: health-diet.ru, соевый соус Kikkoman (63-77 ккал в источниках)"
+  },
+  {
+   "key": "чипсы don nachos кукурузные оригинальные||",
+   "status": "ok",
+   "added": {
+    "energy": 500,
+    "protein": 7.0,
+    "fat": 25.0,
+    "carbohydrate": 61.0
+   },
+   "energy_error": 0.006,
+   "source": "web: health-diet.ru, кукурузные чипсы nachos (аналог, точной записи Don Nachos нет); средняя уверенность"
+  },
+  {
+   "key": "чипсы кокосовые||",
+   "status": "ok",
+   "added": {
+    "energy": 640,
+    "protein": 6.0,
+    "fat": 58.0,
+    "carbohydrate": 22.0
+   },
+   "energy_error": 0.009,
+   "source": "estimate: кокосовые чипсы, значения внутри диапазона найденных записей (600-690 ккал, Ж 55-65, Б 5-10, У 7-27); низкая уверенность"
+  },
+  {
+   "key": "шоколад mms с шоколадом||",
+   "status": "ok",
+   "added": {
+    "energy": 510,
+    "protein": 9.0,
+    "fat": 25.0,
+    "carbohydrate": 61.0
+   },
+   "energy_error": 0.01,
+   "source": "web: health-diet.ru, драже M&M's с молочным шоколадом"
+  },
+  {
+   "key": "хлебцы щедрые гречневые||",
+   "status": "ok",
+   "added": {
+    "energy": 386,
+    "protein": 11.0,
+    "fat": 4.5,
+    "carbohydrate": 75.0
+   },
+   "energy_error": 0.004,
+   "source": "web: health-diet.ru, гречневые хлебцы Щедрые (выбрана запись, согласованная по Атуотеру; другая даёт 410 ккал)"
+  },
+  {
+   "key": "хлопья царь 7 злаков||",
+   "status": "ok",
+   "added": {
+    "energy": 323,
+    "protein": 11.1,
+    "fat": 5.0,
+    "carbohydrate": 58.1
+   },
+   "energy_error": 0.004,
+   "source": "web: health-diet.ru, хлопья 7 злаков (аналог; для линейки «Царь» данных нет); низкая уверенность"
+  },
+  {
+   "key": "чечевица|бондюэль|консервированное",
+   "status": "ok",
+   "added": {
+    "energy": 100,
+    "protein": 7.1,
+    "fat": 0.6,
+    "carbohydrate": 18.0
+   },
+   "energy_error": 0.058,
+   "source": "web: health-diet.ru, чечевица консервированная (аналог; у Бондюэль с булгуром 107 ккал)"
+  },
+  {
+   "key": "пюре из яблок и слив||",
+   "status": "ok",
+   "added": {
+    "energy": 48,
+    "protein": 0.0,
+    "fat": 0.0,
+    "carbohydrate": 12.0
+   },
+   "energy_error": 0.0,
+   "source": "web: health-diet.ru, пюре яблоко-груша-слива без сахара (Сады Придонья; аналог)"
+  },
+  {
+   "key": "сайра в масле||бланшированное в масле",
+   "status": "ok",
+   "added": {
+    "energy": 261,
+    "protein": 18.0,
+    "fat": 21.0,
+    "carbohydrate": 0.0
+   },
+   "energy_error": 0.0,
+   "source": "web: health-diet.ru, сайра в масле консервированная (261-279 ккал в источниках)"
+  },
+  {
+   "key": "салат vita mix|белая дача|",
+   "status": "ok",
+   "added": {
+    "energy": 19,
+    "protein": 1.4,
+    "fat": 0.2,
+    "carbohydrate": 2.9
+   },
+   "energy_error": 0.0,
+   "source": "web: health-diet.ru, Белая дача весенний микс (аналог, Vita Mix точно не найден); низкая уверенность"
+  },
+  {
+   "key": "смесь ореховая молодежная белый пеликан||",
+   "status": "ok",
+   "added": {
+    "energy": 585,
+    "protein": 21.4,
+    "fat": 51.6,
+    "carbohydrate": 16.0
+   },
+   "energy_error": 0.05,
+   "source": "web: Arise, ореховая смесь (общая запись); низкая уверенность"
+  },
+  {
+   "key": "тесто слоеное бездрожжевое черемушки||",
+   "status": "ok",
+   "added": {
+    "energy": 377,
+    "protein": 5.5,
+    "fat": 21.9,
+    "carbohydrate": 39.5
+   },
+   "energy_error": 0.0,
+   "source": "web: health-diet.ru, слоёное бездрожжевое тесто Морозко (аналог, у Черемушек данных нет); средняя уверенность"
+  },
+  {
+   "key": "творог милава 4% мягкий||",
+   "status": "ok",
+   "added": {
+    "energy": 86,
+    "protein": 11.2,
+    "carbohydrate": 1.3
+   },
+   "energy_error": 0.0,
+   "source": "web: health-diet.ru, творог Милава мягкий 4% (запись 10264; Ж 4 г уже в каталоге)"
+  },
+  {
+   "key": "томатная паста айлана||",
+   "status": "ok",
+   "added": {
+    "protein": 3.0,
+    "fat": 0.5
+   },
+   "energy_error": 0.009,
+   "source": "web: health-diet.ru, томатная паста (аналоги: Б 2,8-3,5 г, Ж 0,6 г); энергия и углеводы уже в каталоге; средняя уверенность"
+  },
+  {
+   "key": "vegeta универсальная||",
+   "status": "ok",
+   "added": {
+    "energy": 164,
+    "fat": 0.5,
+    "carbohydrate": 32.0
+   },
+   "energy_error": 0.0,
+   "source": "web: OpenFoodFacts, Podravka Vegeta (164 ккал, Ж <0,5, У 32); белок выводится по Атуотеру"
+  },
+  {
+   "key": "приправа vegeta универсальная||",
+   "status": "ok",
+   "added": {
+    "energy": 164,
+    "fat": 0.5,
+    "carbohydrate": 32.0
+   },
+   "energy_error": 0.0,
+   "source": "web: OpenFoodFacts, Podravka Vegeta (164 ккал, Ж <0,5, У 32); белок выводится по Атуотеру"
+  },
+  {
+   "key": "молоко овсяное 1.2%|alpro|",
+   "status": "ok",
+   "added": {
+    "protein": 0.4,
+    "carbohydrate": 6.5
+   },
+   "energy_error": 0.0,
+   "source": "web: alpro.com, Oat Original (44 ккал, Б 0,4, У 6,5, Ж 1,4) как аналог для 1,2% жира; энергия выводится по Атуотеру; низкая уверенность"
+  },
+  {
+   "key": "творог «искренне ваш» 5% с семенами льна||",
+   "status": "ok",
+   "added": {
+    "energy": 121,
+    "protein": 16.0,
+    "carbohydrate": 3.0
+   },
+   "energy_error": 0.0,
+   "source": "web: health-diet.ru, творог «Искренне Ваш» 5% без льна (121 ккал, Б 16, Ж 5, У 3); семена льна не учтены; низкая уверенность"
+  },
+  {
+   "key": "мармелад жевательный fruit-tella микс||",
+   "status": "ok",
+   "added": {
+    "protein": 6.0,
+    "fat": 0.1
+   },
+   "energy_error": 0.003,
+   "source": "web: Ozon/Detmir/health-diet.ru, жевательный мармелад Fruit-tella (Б 6, Ж 0,1); энергия и углеводы уже в каталоге"
+  },
+  {
+   "key": "сыр hochland творожный с зеленью||",
+   "status": "ok",
+   "added": {
+    "energy": 229,
+    "protein": 6.1,
+    "fat": 21.1,
+    "carbohydrate": 3.7
+   },
+   "energy_error": 0.0,
+   "source": "web: health-diet.ru, творожный сыр Hochland с зеленью (наиболее частое значение: 229 ккал; другие записи 212-238)"
+  }
+ ],
+ "micronutrient_fill": {
+  "stats": {
+   "kind_filled_records": 4664,
+   "kind_filled_values": 59950,
+   "similar_filled_records": 3897,
+   "similar_filled_values": 42327,
+   "usda_matched": 2591,
+   "usda_restored_records": 2583,
+   "usda_restored_values": 32382
+  },
+  "coverage_before": {
+   "minerals_any": 7576,
+   "minerals_at_least_half": 6916,
+   "minerals_all": 949,
+   "vitamins_any": 6254,
+   "vitamins_at_least_half": 908,
+   "vitamins_all": 36,
+   "records": 21638
+  },
+  "coverage_after": {
+   "minerals_any": 12358,
+   "minerals_at_least_half": 11983,
+   "minerals_all": 8127,
+   "vitamins_any": 11544,
+   "vitamins_at_least_half": 8420,
+   "vitamins_all": 5236,
+   "records": 21638
+  }
+ }
+}

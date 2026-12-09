@@ -1,0 +1,587 @@
+{
+ "лед колотый||": {
+  "name": "лед колотый",
+  "nutrients": {
+   "energy": 0.0,
+   "protein": 0.0,
+   "fat": 0.0,
+   "carbohydrate": 0.0
+  },
+  "source": "knowledge: лёд (вода), 0 ккал"
+ },
+ "минеральная вода||": {
+  "name": "минеральная вода",
+  "nutrients": {
+   "energy": 0.0,
+   "protein": 0.0,
+   "fat": 0.0,
+   "carbohydrate": 0.0
+  },
+  "source": "knowledge: минеральная вода, 0 ккал"
+ },
+ "сода пищевая||": {
+  "name": "сода пищевая",
+  "nutrients": {
+   "energy": 0.0,
+   "protein": 0.0,
+   "fat": 0.0,
+   "carbohydrate": 0.0
+  },
+  "source": "knowledge: пищевая сода, 0 ккал"
+ },
+ "соль йодированная||": {
+  "name": "соль йодированная",
+  "nutrients": {
+   "energy": 0.0,
+   "protein": 0.0,
+   "fat": 0.0,
+   "carbohydrate": 0.0
+  },
+  "source": "knowledge: поваренная соль, 0 ккал"
+ },
+ "рассол соли||": {
+  "name": "рассол соли",
+  "nutrients": {
+   "energy": 0.0,
+   "protein": 0.0,
+   "fat": 0.0,
+   "carbohydrate": 0.0
+  },
+  "source": "knowledge: рассол соли, 0 ккал"
+ },
+ "exponenta high-pro черника-алоэ||": {
+  "name": "exponenta high-pro черника-алоэ",
+  "nutrients": {
+   "energy": 60,
+   "protein": 12.0,
+   "fat": 0.0,
+   "carbohydrate": 2.5
+  },
+  "source": "web: FatSecret/findh.org (Exponenta High-Pro 60 ккал, Б 12); Ж/У в источниках расходятся, выбрано значение, согласованное по Атуотеру"
+ },
+ "активиа питьевая натуральная||": {
+  "name": "активиа питьевая натуральная",
+  "nutrients": {
+   "energy": 52,
+   "protein": 3.2,
+   "fat": 2.4,
+   "carbohydrate": 4.5
+  },
+  "source": "web: health-diet.ru, Активиа питьевая натуральная"
+ },
+ "биолакт кисломолочный|фрутоняня|": {
+  "name": "биолакт кисломолочный",
+  "nutrients": {
+   "energy": 61,
+   "protein": 2.9,
+   "fat": 3.4,
+   "carbohydrate": 4.7
+  },
+  "source": "web: health-diet.ru, Биолакт (аналог, точной записи Фрутоняня нет)"
+ },
+ "булочка для гамбергеров с кунжутом||": {
+  "name": "булочка для гамбергеров с кунжутом",
+  "nutrients": {
+   "energy": 267,
+   "protein": 8.9,
+   "fat": 5.4,
+   "carbohydrate": 45.7
+  },
+  "source": "web: health-diet.ru, булочка для гамбургера (аналог)"
+ },
+ "вермишель myllyn paras||": {
+  "name": "вермишель myllyn paras",
+  "nutrients": {
+   "energy": 344,
+   "protein": 10.4,
+   "fat": 1.1,
+   "carbohydrate": 71.5
+  },
+  "source": "web: health-diet.ru, вермишель сухая (аналог, точной записи Myllyn Paras нет)"
+ },
+ "вермишелька звездочки любопышки|heinz|": {
+  "name": "вермишелька звездочки любопышки",
+  "nutrients": {
+   "energy": 352,
+   "protein": 10.3,
+   "fat": 1.3,
+   "carbohydrate": 73.5
+  },
+  "source": "web: Fitatu, Heinz Baby Pasta Stars"
+ },
+ "винный камень||": {
+  "name": "винный камень",
+  "nutrients": {
+   "energy": 258,
+   "protein": 0.0,
+   "fat": 0.0,
+   "carbohydrate": 61.5
+  },
+  "source": "knowledge: USDA SR 'cream of tartar' (по памяти, веб не подтвердил; не усваивается)"
+ },
+ "горчица белая английская||": {
+  "name": "горчица белая английская",
+  "nutrients": {
+   "energy": 155,
+   "protein": 6.0,
+   "fat": 9.4,
+   "carbohydrate": 11.6
+  },
+  "source": "web: health-diet.ru, горчица готовая (диапазон 110-200 ккал, выбрана ближайшая запись)"
+ },
+ "готовый завтрак kosmostars звездочки и галактики медовые|nestle|": {
+  "name": "готовый завтрак kosmostars звездочки и галактики медовые",
+  "nutrients": {
+   "energy": 376,
+   "protein": 7.5,
+   "fat": 4.8,
+   "carbohydrate": 75.6
+  },
+  "source": "web: FatSecret, Nestle Kosmostars"
+ },
+ "грибная икра||": {
+  "name": "грибная икра",
+  "nutrients": {
+   "energy": 113,
+   "protein": 3.0,
+   "fat": 10.1,
+   "carbohydrate": 2.5
+  },
+  "source": "web: health-diet.ru, грибная икра с шампиньонами и маслом (классический рецепт)"
+ },
+ "желе dr.oetker со вкусом вишни||": {
+  "name": "желе dr.oetker со вкусом вишни",
+  "nutrients": {
+   "energy": 374,
+   "protein": 13.1,
+   "fat": 0.0,
+   "carbohydrate": 80.4
+  },
+  "source": "web: health-diet.ru, сухая смесь желе Dr.Oetker (порошок, вкус не уточнён); средняя уверенность"
+ },
+ "йогурт активиa мюсли и киви||": {
+  "name": "йогурт активиa мюсли и киви",
+  "nutrients": {
+   "energy": 103,
+   "protein": 4.0,
+   "fat": 3.0,
+   "carbohydrate": 15.0
+  },
+  "source": "web: health-diet.ru, Активиа киви-мюсли (101-109 ккал в источниках)"
+ },
+ "йогурт активиa натуральный||": {
+  "name": "йогурт активиa натуральный",
+  "nutrients": {
+   "energy": 75,
+   "protein": 4.5,
+   "fat": 3.5,
+   "carbohydrate": 6.3
+  },
+  "source": "web: health-diet.ru, Активиа натуральная 3,5%"
+ },
+ "кокосовая манна nutiva органическая||": {
+  "name": "кокосовая манна nutiva органическая",
+  "nutrients": {
+   "energy": 714,
+   "protein": 7.1,
+   "fat": 64.3,
+   "carbohydrate": 21.4
+  },
+  "source": "web: eatthismuch/FatSecret, Nutiva Coconut Manna (пересчёт с порции 14 г)"
+ },
+ "лазанья barilla||": {
+  "name": "лазанья barilla",
+  "nutrients": {
+   "energy": 359,
+   "protein": 12.5,
+   "fat": 2.0,
+   "carbohydrate": 71.2
+  },
+  "source": "web: FatSecret/OpenFoodFacts, Barilla Lasagne (сухие листы)"
+ },
+ "лапша buitoni феттучине гнезда||": {
+  "name": "лапша buitoni феттучине гнезда",
+  "nutrients": {
+   "energy": 352,
+   "protein": 12.0,
+   "fat": 1.5,
+   "carbohydrate": 72.0
+  },
+  "source": "estimate: сухая паста из твёрдой пшеницы (найденные для Buitoni 277 ккал относятся к свежей пасте); низкая уверенность"
+ },
+ "легкий сыр из кешью||": {
+  "name": "легкий сыр из кешью",
+  "nutrients": {
+   "energy": 553,
+   "protein": 18.2,
+   "fat": 43.9,
+   "carbohydrate": 30.2
+  },
+  "source": "web: health-diet.ru, ореховый сыр (аналог, точной записи нет); низкая уверенность"
+ },
+ "макароны makfa гречневые||": {
+  "name": "макароны makfa гречневые",
+  "nutrients": {
+   "energy": 350,
+   "protein": 11.0,
+   "fat": 1.3,
+   "carbohydrate": 72.0
+  },
+  "source": "web: health-diet.ru, макароны Makfa (в источнике найдена только энергия 350 ккал для гречневых, БЖУ взяты у обычных макарон Makfa); низкая уверенность"
+ },
+ "молоко из кешью органическое ecomil||": {
+  "name": "молоко из кешью органическое ecomil",
+  "nutrients": {
+   "energy": 37,
+   "protein": 1.0,
+   "fat": 2.8,
+   "carbohydrate": 1.6
+  },
+  "source": "web: FatSecret, Ecomil напиток из кешью"
+ },
+ "напиток nemoloko овсяное классическое 3.2%||": {
+  "name": "напиток nemoloko овсяное классическое 3.2%",
+  "nutrients": {
+   "energy": 60,
+   "protein": 1.0,
+   "fat": 3.2,
+   "carbohydrate": 6.5
+  },
+  "source": "web: health-diet.ru, Не молоко овсяное классическое 3,2%"
+ },
+ "паста арахисовая bombbar||": {
+  "name": "паста арахисовая bombbar",
+  "nutrients": {
+   "energy": 557,
+   "protein": 28.0,
+   "fat": 45.0,
+   "carbohydrate": 10.0
+  },
+  "source": "web: health-diet.ru, Арахисовая паста Bombbar"
+ },
+ "паста карри желтая aroy-d|aroy-d|": {
+  "name": "паста карри желтая aroy-d",
+  "nutrients": {
+   "energy": 134,
+   "protein": 3.8,
+   "fat": 4.2,
+   "carbohydrate": 18.0
+  },
+  "source": "web: FatSecret, Aroy-D Yellow Curry Paste"
+ },
+ "паста карри красная aroy-d|aroy-d|": {
+  "name": "паста карри красная aroy-d",
+  "nutrients": {
+   "energy": 118,
+   "protein": 4.4,
+   "fat": 6.4,
+   "carbohydrate": 9.0
+  },
+  "source": "web: zakaz.ua/gurkerl.at, Aroy-D Red Curry Paste"
+ },
+ "паста том ям aroy-d|aroy-d|": {
+  "name": "паста том ям aroy-d",
+  "nutrients": {
+   "energy": 273,
+   "protein": 4.1,
+   "fat": 21.0,
+   "carbohydrate": 14.0
+  },
+  "source": "web: Ozon/FatSecret/health-diet.ru, Aroy-D Tom Yum Paste"
+ },
+ "печенье дымка добрые сладости полезное со злаками сахарное||": {
+  "name": "печенье дымка добрые сладости полезное со злаками сахарное",
+  "nutrients": {
+   "energy": 394,
+   "protein": 8.0,
+   "fat": 11.1,
+   "carbohydrate": 65.5
+  },
+  "source": "web: OpenFoodFacts, печенье сахарное Дымка классическое (аналог, точной записи «со злаками» нет); низкая уверенность"
+ },
+ "пудинг dr.oetker классический с ванильным вкусом||": {
+  "name": "пудинг dr.oetker классический с ванильным вкусом",
+  "nutrients": {
+   "energy": 351,
+   "protein": 0.3,
+   "fat": 0.4,
+   "carbohydrate": 86.0
+  },
+  "source": "web: FatSecret.de, Dr.Oetker Original Pudding Vanille (сухая смесь, немецкий аналог)"
+ },
+ "сыр hochland плавленый с ветчиной ломтики||": {
+  "name": "сыр hochland плавленый с ветчиной ломтики",
+  "nutrients": {
+   "energy": 288,
+   "protein": 9.0,
+   "fat": 26.0,
+   "carbohydrate": 4.5
+  },
+  "source": "web: health-diet.ru, плавленый сыр Hochland с ветчиной (OpenFoodFacts: ~300 ккал)"
+ },
+ "сыр hochland плавленый сэндвич ломтики||": {
+  "name": "сыр hochland плавленый сэндвич ломтики",
+  "nutrients": {
+   "energy": 283,
+   "protein": 15.0,
+   "fat": 23.0,
+   "carbohydrate": 4.0
+  },
+  "source": "web: health-diet.ru, ломтевой плавленый сыр Hochland (аналог, «сэндвич» точно не найден); средняя уверенность"
+ },
+ "сыр premier of taste мягкий с зеленью и огурчиком||": {
+  "name": "сыр premier of taste мягкий с зеленью и огурчиком",
+  "nutrients": {
+   "energy": 182,
+   "protein": 4.4,
+   "fat": 16.9,
+   "carbohydrate": 2.8
+  },
+  "source": "web: health-diet.ru, мягкий сыр с зеленью и огурчиком (без бренда); низкая уверенность"
+ },
+ "протеин dymatize iso-100||": {
+  "name": "протеин dymatize iso-100",
+  "nutrients": {
+   "fat": 1.0,
+   "carbohydrate": 3.0
+  },
+  "source": "estimate: изолят сывороточного белка; Б 89,3 и 379 ккал уже в каталоге, Ж/У подобраны по этикетке (Б 25 г / Ж 0,5 г / У 2 г на порцию) так, чтобы сошлась энергия; низкая уверенность"
+ },
+ "протеин jarrow formulas из семян тыквы||": {
+  "name": "протеин jarrow formulas из семян тыквы",
+  "nutrients": {
+   "energy": 400,
+   "protein": 68.0,
+   "fat": 7.0,
+   "carbohydrate": 15.0
+  },
+  "source": "web: eatthismuch/NOW, Jarrow Organic Pumpkin Seed Protein (60 ккал на 15 г; БЖУ по долям калорий 68/17/15%); средняя уверенность"
+ },
+ "протеин syntrax matrix 2.0||": {
+  "name": "протеин syntrax matrix 2.0",
+  "nutrients": {
+   "energy": 387,
+   "protein": 74.2,
+   "fat": 6.5,
+   "carbohydrate": 9.7
+  },
+  "source": "catalog: запись «syntrax matrix 2.0» (тот же продукт; web даёт 396/75,9/6,6/9,9 для Matrix)"
+ },
+ "протеин syntrax matrix orange cream||": {
+  "name": "протеин syntrax matrix orange cream",
+  "nutrients": {
+   "energy": 387,
+   "protein": 74.2,
+   "fat": 6.5,
+   "carbohydrate": 9.7
+  },
+  "source": "catalog: запись «syntrax matrix 2.0» (вкус не меняет макросы существенно); средняя уверенность"
+ },
+ "соус monini glaze бальзамический||": {
+  "name": "соус monini glaze бальзамический",
+  "nutrients": {
+   "energy": 189,
+   "protein": 0.1,
+   "fat": 0.0,
+   "carbohydrate": 45.0
+  },
+  "source": "web: Fitatu/FatSecret.pl, Monini Glaze Aceto Balsamico (159-189 ккал в источниках)"
+ },
+ "соус майонезный соевый классический|вкусвилл|": {
+  "name": "соус майонезный соевый классический",
+  "nutrients": {
+   "energy": 185
+  },
+  "source": "web: vkusvill.ru, карточка товара (указана только энергия 185 ккал; БЖУ не найдены)"
+ },
+ "соус соевый kikkoman||": {
+  "name": "соус соевый kikkoman",
+  "nutrients": {
+   "energy": 73,
+   "protein": 10.3,
+   "fat": 0.0,
+   "carbohydrate": 8.1
+  },
+  "source": "web: health-diet.ru, соевый соус Kikkoman (63-77 ккал в источниках)"
+ },
+ "чипсы don nachos кукурузные оригинальные||": {
+  "name": "чипсы don nachos кукурузные оригинальные",
+  "nutrients": {
+   "energy": 500,
+   "protein": 7.0,
+   "fat": 25.0,
+   "carbohydrate": 61.0
+  },
+  "source": "web: health-diet.ru, кукурузные чипсы nachos (аналог, точной записи Don Nachos нет); средняя уверенность"
+ },
+ "чипсы кокосовые||": {
+  "name": "чипсы кокосовые",
+  "nutrients": {
+   "energy": 640,
+   "protein": 6.0,
+   "fat": 58.0,
+   "carbohydrate": 22.0
+  },
+  "source": "estimate: кокосовые чипсы, значения внутри диапазона найденных записей (600-690 ккал, Ж 55-65, Б 5-10, У 7-27); низкая уверенность"
+ },
+ "шоколад mms с шоколадом||": {
+  "name": "шоколад mms с шоколадом",
+  "nutrients": {
+   "energy": 510,
+   "protein": 9.0,
+   "fat": 25.0,
+   "carbohydrate": 61.0
+  },
+  "source": "web: health-diet.ru, драже M&M's с молочным шоколадом"
+ },
+ "хлебцы щедрые гречневые||": {
+  "name": "хлебцы щедрые гречневые",
+  "nutrients": {
+   "energy": 386,
+   "protein": 11.0,
+   "fat": 4.5,
+   "carbohydrate": 75.0
+  },
+  "source": "web: health-diet.ru, гречневые хлебцы Щедрые (выбрана запись, согласованная по Атуотеру; другая даёт 410 ккал)"
+ },
+ "хлопья царь 7 злаков||": {
+  "name": "хлопья царь 7 злаков",
+  "nutrients": {
+   "energy": 323,
+   "protein": 11.1,
+   "fat": 5.0,
+   "carbohydrate": 58.1
+  },
+  "source": "web: health-diet.ru, хлопья 7 злаков (аналог; для линейки «Царь» данных нет); низкая уверенность"
+ },
+ "чечевица|бондюэль|консервированное": {
+  "name": "чечевица",
+  "nutrients": {
+   "energy": 100,
+   "protein": 7.1,
+   "fat": 0.6,
+   "carbohydrate": 18.0
+  },
+  "source": "web: health-diet.ru, чечевица консервированная (аналог; у Бондюэль с булгуром 107 ккал)"
+ },
+ "пюре из яблок и слив||": {
+  "name": "пюре из яблок и слив",
+  "nutrients": {
+   "energy": 48,
+   "protein": 0.0,
+   "fat": 0.0,
+   "carbohydrate": 12.0
+  },
+  "source": "web: health-diet.ru, пюре яблоко-груша-слива без сахара (Сады Придонья; аналог)"
+ },
+ "сайра в масле||бланшированное в масле": {
+  "name": "сайра в масле",
+  "nutrients": {
+   "energy": 261,
+   "protein": 18.0,
+   "fat": 21.0,
+   "carbohydrate": 0.0
+  },
+  "source": "web: health-diet.ru, сайра в масле консервированная (261-279 ккал в источниках)"
+ },
+ "салат vita mix|белая дача|": {
+  "name": "салат vita mix",
+  "nutrients": {
+   "energy": 19,
+   "protein": 1.4,
+   "fat": 0.2,
+   "carbohydrate": 2.9
+  },
+  "source": "web: health-diet.ru, Белая дача весенний микс (аналог, Vita Mix точно не найден); низкая уверенность"
+ },
+ "смесь ореховая молодежная белый пеликан||": {
+  "name": "смесь ореховая молодежная белый пеликан",
+  "nutrients": {
+   "energy": 585,
+   "protein": 21.4,
+   "fat": 51.6,
+   "carbohydrate": 16.0
+  },
+  "source": "web: Arise, ореховая смесь (общая запись); низкая уверенность"
+ },
+ "тесто слоеное бездрожжевое черемушки||": {
+  "name": "тесто слоеное бездрожжевое черемушки",
+  "nutrients": {
+   "energy": 377,
+   "protein": 5.5,
+   "fat": 21.9,
+   "carbohydrate": 39.5
+  },
+  "source": "web: health-diet.ru, слоёное бездрожжевое тесто Морозко (аналог, у Черемушек данных нет); средняя уверенность"
+ },
+ "творог милава 4% мягкий||": {
+  "name": "творог милава 4% мягкий",
+  "nutrients": {
+   "energy": 86,
+   "protein": 11.2,
+   "carbohydrate": 1.3
+  },
+  "source": "web: health-diet.ru, творог Милава мягкий 4% (запись 10264; Ж 4 г уже в каталоге)"
+ },
+ "томатная паста айлана||": {
+  "name": "томатная паста айлана",
+  "nutrients": {
+   "protein": 3.0,
+   "fat": 0.5
+  },
+  "source": "web: health-diet.ru, томатная паста (аналоги: Б 2,8-3,5 г, Ж 0,6 г); энергия и углеводы уже в каталоге; средняя уверенность"
+ },
+ "vegeta универсальная||": {
+  "name": "vegeta универсальная",
+  "nutrients": {
+   "energy": 164,
+   "fat": 0.5,
+   "carbohydrate": 32.0
+  },
+  "source": "web: OpenFoodFacts, Podravka Vegeta (164 ккал, Ж <0,5, У 32); белок выводится по Атуотеру"
+ },
+ "приправа vegeta универсальная||": {
+  "name": "приправа vegeta универсальная",
+  "nutrients": {
+   "energy": 164,
+   "fat": 0.5,
+   "carbohydrate": 32.0
+  },
+  "source": "web: OpenFoodFacts, Podravka Vegeta (164 ккал, Ж <0,5, У 32); белок выводится по Атуотеру"
+ },
+ "молоко овсяное 1.2%|alpro|": {
+  "name": "молоко овсяное 1.2%",
+  "nutrients": {
+   "protein": 0.4,
+   "carbohydrate": 6.5
+  },
+  "source": "web: alpro.com, Oat Original (44 ккал, Б 0,4, У 6,5, Ж 1,4) как аналог для 1,2% жира; энергия выводится по Атуотеру; низкая уверенность"
+ },
+ "творог «искренне ваш» 5% с семенами льна||": {
+  "name": "творог «искренне ваш» 5% с семенами льна",
+  "nutrients": {
+   "energy": 121,
+   "protein": 16.0,
+   "carbohydrate": 3.0
+  },
+  "source": "web: health-diet.ru, творог «Искренне Ваш» 5% без льна (121 ккал, Б 16, Ж 5, У 3); семена льна не учтены; низкая уверенность"
+ },
+ "мармелад жевательный fruit-tella микс||": {
+  "name": "мармелад жевательный fruit-tella микс",
+  "nutrients": {
+   "protein": 6.0,
+   "fat": 0.1
+  },
+  "source": "web: Ozon/Detmir/health-diet.ru, жевательный мармелад Fruit-tella (Б 6, Ж 0,1); энергия и углеводы уже в каталоге"
+ },
+ "сыр hochland творожный с зеленью||": {
+  "name": "сыр hochland творожный с зеленью",
+  "nutrients": {
+   "energy": 229,
+   "protein": 6.1,
+   "fat": 21.1,
+   "carbohydrate": 3.7
+  },
+  "source": "web: health-diet.ru, творожный сыр Hochland с зеленью (наиболее частое значение: 229 ккал; другие записи 212-238)"
+ }
+}
