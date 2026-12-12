@@ -1,0 +1,329 @@
+import json
+import unicodedata
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import search
+
+
+class NormalizeTest(unittest.TestCase):
+    def test_extra_chars_are_deleted_not_replaced_by_space(self):
+        self.assertEqual(search.normalize("McDonald's"), "mcdonalds")
+        self.assertEqual(search.normalize("McDonald’s"), "mcdonalds")
+        self.assertEqual(search.normalize("«Простоквашино» молоко"), "простоквашино молоко")
+
+    def test_any_whitespace_separates_words(self):
+        self.assertEqual(search.normalize("молоко 3.2%"), "молоко 3.2")
+        self.assertEqual(search.normalize(" молоко\tкефир\nсыр ©"), "молоко кефир сыр")
+
+    def test_unicode_is_normalized_before_filtering(self):
+        self.assertEqual(search.normalize(unicodedata.normalize("NFD", "молочный йогурт")), "молочный йогурт")
+        self.assertEqual(search.normalize("ＭＩＬＫ ３.２"), "milk 3.2")
+
+    def test_yo_becomes_ye_and_colon_separates(self):
+        self.assertEqual(search.normalize("Ёжик:мёд"), "ежик мед")
+
+
+class TokenizeTest(unittest.TestCase):
+    def test_decimal_number_is_one_token(self):
+        self.assertEqual(search.tokenize("Молоко 3,2%"), ("молоко", "3.2"))
+        self.assertNotEqual(search.tokenize("молоко 3.2"), search.tokenize("молоко 2.3"))
+
+    def test_hyphen_splits_and_glued_tokens_stay(self):
+        self.assertEqual(search.tokenize("Кока-кола 7up"), ("кока", "кола", "7up"))
+
+
+class FindBrandsTest(unittest.TestCase):
+    BRANDS = {"чудо": "чудо", "4 сезона": "4 сезона", "магнит": "магнит", "магнит свежесть": "магнит свежесть",
+              "burger king": "бургер кинг", "бургер кинг": "бургер кинг"}
+
+    def find(self, query):
+        with mock.patch.object(search, "BRANDS", self.BRANDS):
+            return search.find_brands(search.tokenize(query))
+
+    def test_no_brand_option_is_first_and_always_there(self):
+        self.assertEqual(self.find("молоко"), [(set(), None)])
+        self.assertEqual(self.find("йогурт чудо"), [(set(), None), ({1}, "чудо")])
+
+    def test_multiword_brand_gives_all_its_token_indexes(self):
+        self.assertEqual(self.find("йогурт 4 сезона клубника"), [(set(), None), ({1, 2}, "4 сезона")])
+
+    def test_all_variants_including_overlapping(self):
+        self.assertEqual(self.find("магнит свежесть молоко"),
+                         [(set(), None), ({0}, "магнит"), ({0, 1}, "магнит свежесть")])
+
+    def test_any_spelling_gives_the_one_catalog_brand(self):
+        self.assertEqual(self.find("burger king"), [(set(), None), ({0, 1}, "бургер кинг")])
+        self.assertEqual(self.find("бургер кинг"), [(set(), None), ({0, 1}, "бургер кинг")])
+
+    def test_words_must_be_adjacent_and_whole(self):
+        self.assertEqual(self.find("магнитный свежесть"), [(set(), None)])
+        self.assertEqual(self.find("4 вкусных сезона"), [(set(), None)])
+
+
+class BrandsFileTest(unittest.TestCase):
+    def test_one_brand_per_phrase(self):
+        self.assertTrue(all(isinstance(brand, str) and brand for brand in search.BRANDS.values()))
+        self.assertNotIn("", search.BRANDS)
+        self.assertEqual(search.BRANDS["ашан"], "ашан")
+        self.assertEqual(search.BRANDS["крошка картошка"], "крошка-картошка")
+        self.assertEqual(search.BRANDS["лейс"], "lays")
+        self.assertEqual(search.BRANDS["burger king"], "бургер кинг")
+        self.assertEqual(search.BRANDS["бургер кинг"], "бургер кинг")
+
+    def test_brand_with_apostrophe_is_found_by_real_brands(self):
+        self.assertEqual(search.find_brands(search.tokenize("McDonald's бургер")), [(set(), None), ({0}, "макдоналдс")])
+
+
+class FindCooksTest(unittest.TestCase):
+    COOKS = {"жареный": "жареное", "гриль": "гриль", "на гриль": "жареное на гриле", "жареный на гриль": "жареное на гриле",
+             "на пара": "на пару", "тушеный": "тушеное"}
+
+    def find(self, query):
+        with mock.patch.object(search, "COOKS", self.COOKS):
+            return search.find_cooks(list(search.tokenize(query)))
+
+    def test_no_cook_option_is_first_and_always_there(self):
+        self.assertEqual(self.find("молоко"), [(set(), None)])
+        self.assertEqual(self.find("курица жареная")[0], (set(), None))
+
+    def test_any_word_form_gives_the_one_catalog_cook(self):
+        for query, index in (("жареная курица", 0), ("курица жареная", 1), ("жареные крылья", 0), ("нет жареного", 1)):
+            self.assertEqual(self.find(query), [(set(), None), ({index}, "жареное")], query)
+
+    def test_yo_in_query_and_catalog_does_not_matter(self):
+        self.assertEqual(self.find("тушёная капуста"), [(set(), None), ({0}, "тушеное")])
+        self.assertEqual(self.find("капуста тушеная"), [(set(), None), ({1}, "тушеное")])
+
+    def test_multiword_cook_gives_all_its_token_indexes(self):
+        self.assertEqual(self.find("рыба на пару"), [(set(), None), ({1, 2}, "на пару")])
+
+    def test_all_variants_including_overlapping(self):
+        self.assertEqual(self.find("курица жареная на гриле"),
+                         [(set(), None), ({1}, "жареное"), ({1, 2, 3}, "жареное на гриле"),
+                          ({2, 3}, "жареное на гриле"), ({3}, "гриль")])
+
+    def test_words_must_be_adjacent_and_whole(self):
+        self.assertEqual(self.find("жареная на вкусном гриле"), [(set(), None), ({0}, "жареное"), ({3}, "гриль")])
+        self.assertEqual(self.find("орехи на грильяже"), [(set(), None)])
+        self.assertEqual(self.find("жареный на"), [(set(), None), ({0}, "жареное")])
+
+    def test_empty_query_gives_only_no_cook_option(self):
+        self.assertEqual(self.find(""), [(set(), None)])
+
+
+class CooksFileTest(unittest.TestCase):
+    def test_every_cook_is_a_catalog_cook(self):
+        catalog = set()
+        with open(Path(__file__).with_name("foods.jsonl"), encoding="utf-8") as file:
+            for line in file:
+                cook = json.loads(line).get("cook")
+                catalog.update(cook if isinstance(cook, list) else [cook])
+        self.assertEqual(set(search.COOKS.values()) - catalog, set())
+
+    def test_one_cook_per_phrase(self):
+        self.assertTrue(all(isinstance(cook, str) and cook for cook in search.COOKS.values()))
+        self.assertNotIn("", search.COOKS)
+        self.assertEqual(search.COOKS["жареный"], "жареное")
+        self.assertEqual(search.COOKS["на гриль"], "жареное на гриле")
+        self.assertEqual(search.COOKS["на пара"], "на пару")
+
+    def test_phrase_words_are_tokens_in_normal_form(self):
+        # «на гриле», «тушёный», «варено-копченый» в ключе никогда не найдутся: нужно «на гриль», «тушеный», «варить копченый»
+        for phrase in search.COOKS:
+            self.assertEqual(" ".join(search.tokenize(phrase)), phrase)
+            for word in phrase.split():
+                normal_forms = {parse.normal_form.replace("ё", "е") for parse in search.MORPH.parse(word)}
+                self.assertIn(word, normal_forms, phrase)
+
+    def test_real_table_on_real_queries(self):
+        def cooks(query):
+            return {cook for _, cook in search.find_cooks(list(search.tokenize(query))) if cook}
+        self.assertEqual(cooks("Курица жареная"), {"жареное"})
+        self.assertIn("жареное на гриле", cooks("куриное бедро на гриле"))
+        self.assertIn("сварено на воде", cooks("гречка на воде"))
+        self.assertIn("на пару", cooks("брокколи на пару"))
+        self.assertIn("холодного копчения", cooks("форель холодное копчение"))
+        self.assertIn("вареное", cooks("колбаса вареной"))
+        self.assertEqual(cooks("молоко"), set())
+        self.assertEqual(cooks("сыр"), set())
+
+class CompileNamesTest(unittest.TestCase):
+    def names(self, query):
+        return search.compile_names(list(search.tokenize(query)))
+
+    def test_full_name_first_then_names_without_some_words(self):
+        names = self.names("суп с грибами")
+        self.assertIsInstance(names, dict)
+        self.assertEqual(list(names.items()), [("гриб суп", 1.0), ("гриб", 0.5), ("суп", 0.5)])
+
+    def test_word_order_and_form_do_not_matter(self):
+        self.assertEqual(self.names("куриная грудка"), self.names("грудки куриные"))
+
+    def test_each_name_is_sorted_words(self):
+        for name in self.names("салат цезарь с курицей и сухариками"):
+            self.assertEqual(name.split(), sorted(name.split()))
+
+    def test_function_words_are_not_part_of_name(self):
+        self.assertEqual(self.names("суп с грибами и луком"), self.names("суп грибы лук"))
+        self.assertEqual(self.names("с и в"), {})
+        self.assertEqual(self.names(""), {})
+
+    def test_negation_stays_with_its_word(self):
+        self.assertEqual(self.names("кофе без сахара")["без сахар кофе"], 1.0)
+        self.assertNotIn("кофе сахар", self.names("кофе без сахара"))
+        self.assertEqual(self.names("кофе с сахаром")["кофе сахар"], 1.0)
+
+    def test_numbers_and_latin_words_are_kept(self):
+        self.assertEqual(self.names("молоко 3,2%")["3.2 молоко"], 1.0)
+        self.assertEqual(self.names("7up лимон")["7up лимон"], 1.0)
+
+    def test_repeated_word_counts_once(self):
+        self.assertEqual(self.names("сок яблочный яблочный"), {"сок яблочный": 1.0, "сок": 0.5, "яблочный": 0.5})
+
+    def test_confidence_is_share_of_kept_words_and_dropped_words_are_limited(self):
+        names = self.names("салат цезарь с курицей и сухариками")
+        self.assertEqual(len(names), 1 + 4 + 6)
+        self.assertEqual(sorted(set(names.values())), [0.5, 0.75, 1.0])
+        with mock.patch.object(search, "NAME_MAX_DROPPED", 1):
+            self.assertEqual(len(self.names("салат цезарь с курицей и сухариками")), 1 + 4)
+
+    def test_parse_foods_compiles_name_without_brand_and_cook_words(self):
+        foods = search.parse_foods("курица жареная")
+        self.assertIn({"name": "курица", "brand": None, "cook": "жареное", "confidence": 1.0}, foods)
+        self.assertIn({"name": "жареный курица", "brand": None, "cook": None, "confidence": 1.0}, foods)
+
+
+class ParseFoodsTest(unittest.TestCase):
+    NONE = [(set(), None)]
+
+    def parse(self, query, brands=NONE, cooks=NONE, names=lambda tokens: {" ".join(sorted(tokens)): 1.0}):
+        with mock.patch.object(search, "find_brands", return_value=list(brands)), \
+                mock.patch.object(search, "find_cooks", return_value=list(cooks)), \
+                mock.patch.object(search, "compile_names", side_effect=names):
+            return search.parse_foods(query)
+
+    def test_returns_list_of_all_brand_and_cook_combinations(self):
+        foods = self.parse("курица гриль", cooks=self.NONE + [({1}, "жарка")])
+        self.assertIsInstance(foods, list)
+        self.assertEqual(
+            [(f["name"], f["brand"], f["cook"]) for f in foods],
+            [("гриль курица", None, None), ("курица", None, "жарка")],
+        )
+
+    def test_brand_and_cook_words_are_cut_from_name(self):
+        foods = self.parse("лейс чипсы жареные", brands=self.NONE + [({0}, "lays")], cooks=self.NONE + [({2}, "жарка")])
+        self.assertIn(("чипсы", "lays", "жарка"), [(f["name"], f["brand"], f["cook"]) for f in foods])
+
+    def test_overlapping_brand_and_cook_are_not_combined(self):
+        foods = self.parse("гриль", brands=self.NONE + [({0}, "гриль")], cooks=self.NONE + [({0}, "жарка")])
+        self.assertEqual(
+            [(f["name"], f["brand"], f["cook"]) for f in foods],
+            [("гриль", None, None), ("", None, "жарка"), ("", "гриль", None)],
+        )
+
+
+class GenerateSubqueriesTest(unittest.TestCase):
+    def food(self, name, brand=None, cook=None, confidence=1.0):
+        return {"name": name, "brand": brand, "cook": cook, "confidence": confidence}
+
+    def test_weight_is_confidence_times_combination(self):
+        subqueries = search.generate_subqueries([self.food("кола", brand="пепси", confidence=0.5)])
+        weights = sorted(subqueries.values())
+        self.assertEqual(weights, [0.5 * 0.7, 0.5 * 0.9])
+
+    def test_missing_fields_skip_combinations(self):
+        self.assertEqual(len(search.generate_subqueries([self.food("кола")])), 1)
+        self.assertEqual(len(search.generate_subqueries([self.food("кола", cook="жарка", brand="x")])), 4)
+
+    def test_heaviest_weight_wins_for_same_key(self):
+        subqueries = search.generate_subqueries([self.food("кола", confidence=0.4), self.food("кола", confidence=1.0)])
+        self.assertEqual(list(subqueries.values()), [0.7])
+
+
+class RetrieveCandidatesTest(unittest.TestCase):
+    FOODS = [
+        {"name": "куриная грудка", "cook": "жареное"},
+        {"name": "куриная грудка без кожи"},
+        {"name": "чипсы", "brand": "lays", "cook": ["жареное", "соленое"]},
+        {"name": "cannelloni", "alternative_names": ["каннеллони"]},
+    ]
+
+    def retrieve(self, query):
+        with mock.patch.object(search, "load_foods", return_value=(self.FOODS, search.build_index(self.FOODS))):
+            return search.retrieve_candidates(search.generate_subqueries(search.parse_foods(query)))
+
+    def best(self, query):
+        return {candidate["name"]: max(candidate["matched"].values()) for candidate in self.retrieve(query)}
+
+    def test_exact_name_gets_subquery_weight_and_longer_name_its_share(self):
+        best = self.best("куриная грудка")
+        self.assertAlmostEqual(best["куриная грудка"], 0.7)
+        self.assertAlmostEqual(best["куриная грудка без кожи"], 0.7 * 2 / 3)
+
+    def test_matched_is_subquery_weight_times_key_weight_at_food(self):
+        subqueries = search.generate_subqueries(search.parse_foods("куриная грудка"))
+        matched = self.retrieve("куриная грудка")[1]["matched"]
+        self.assertEqual(set(matched), set(subqueries))
+        self.assertAlmostEqual(matched[search.CityHash64("грудка куриный")], 0.7 * 2 / 3)
+        self.assertAlmostEqual(matched[search.CityHash64("грудка")], 0.35 * 1 / 3)
+
+    def test_cook_and_brand_of_food_are_in_keys(self):
+        self.assertAlmostEqual(self.best("жареная куриная грудка")["куриная грудка"], 0.8)
+        self.assertAlmostEqual(self.best("чипсы лейс жареные")["чипсы"], 1.0)
+
+    def test_every_cook_of_list_is_indexed(self):
+        self.assertAlmostEqual(self.best("соленые чипсы lays")["чипсы"], 1.0)
+
+    def test_alternative_names_are_indexed(self):
+        self.assertEqual(self.best("каннеллони"), {"cannelloni": 0.7})
+
+    def test_no_match_gives_empty_list(self):
+        self.assertEqual(self.retrieve("борщ"), [])
+
+    def test_candidates_are_copies_of_foods_in_catalog_order(self):
+        candidates = self.retrieve("куриная грудка")
+        self.assertEqual([candidate["name"] for candidate in candidates], ["куриная грудка", "куриная грудка без кожи"])
+        candidates[0]["confidence"] = 1.0
+        self.assertEqual(self.FOODS[0], {"name": "куриная грудка", "cook": "жареное"})
+
+
+class RealCatalogTest(unittest.TestCase):
+    def best(self, query):
+        candidates = search.retrieve_candidates(search.generate_subqueries(search.parse_foods(query)))
+        return max((max(candidate["matched"].values()) for candidate in candidates), default=None)
+
+    def test_query_keys_meet_catalog_keys(self):
+        self.assertAlmostEqual(self.best("салат цезарь с курицей"), 0.7)
+        self.assertAlmostEqual(self.best("жареная куриная грудка"), 0.8)
+        self.assertAlmostEqual(self.best("гречка на воде"), 0.8)
+        self.assertAlmostEqual(self.best("куриная грудка пятерочка"), 0.9)
+        self.assertIsNone(self.best("xyzzy"))
+
+
+class SearchTest(unittest.TestCase):
+    def run_search(self, candidates, confidences):
+        with mock.patch.object(search, "parse_foods", return_value=[]), \
+                mock.patch.object(search, "retrieve_candidates", return_value=candidates), \
+                mock.patch.object(search, "get_confidence", side_effect=confidences):
+            return search.search("запрос")
+
+    def test_get_confidence_sees_parsed_foods(self):
+        foods = [{"name": "кола", "brand": None, "cook": None, "confidence": 1.0}]
+        with mock.patch.object(search, "parse_foods", return_value=foods), \
+                mock.patch.object(search, "retrieve_candidates", return_value=[{"id": 1}]), \
+                mock.patch.object(search, "get_confidence", return_value=0.5) as get_confidence:
+            search.search("кола")
+        get_confidence.assert_called_once_with(foods, {"id": 1, "confidence": 0.5})
+
+    def test_best_candidate_wins_and_first_on_tie(self):
+        candidates = [{"id": 1}, {"id": 2}, {"id": 3}]
+        self.assertEqual(self.run_search(candidates, [0.4, 0.9, 0.9])["id"], 2)
+
+    def test_no_candidates_gives_none(self):
+        self.assertIsNone(self.run_search([], []))
+
+
+if __name__ == "__main__":
+    unittest.main()

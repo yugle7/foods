@@ -1,0 +1,15 @@
+src
+mnt
+tmp
+ans
+work
+.env
+.venv
+.kilocodeignore
+.kilo
+.idea
+.DS_Store
+.git
+.vscode
+.pytest_cache
+__pycache__
