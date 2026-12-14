@@ -1,6 +1,7 @@
 import json
 import re
 import unicodedata
+from collections import defaultdict
 from functools import lru_cache
 from itertools import combinations
 from pathlib import Path
@@ -31,7 +32,7 @@ NEGATIONS = {'без', 'не'}
 # Бренды запроса: {слова бренда через пробел: бренд, как он записан в каталоге}. Собирает build_brands.py
 BRANDS = json.loads(Path(__file__).with_name('brands.json').read_text(encoding='utf-8'))
 
-# Способы приготовления запроса: {слова фразы в начальной форме (см. lemma) через пробел: способ, как он записан в каталоге}.
+# Способы приготовления запроса: {слова фразы в начальной форме (см. lemma) через пробел: один этап из cooks каталога}.
 # «жареная», «жареные» -> "жареный": "жареное"; «на гриле» -> "на гриль": "жареное на гриле".
 COOKS = json.loads(Path(__file__).with_name('cooks.json').read_text(encoding='utf-8'))
 
@@ -165,29 +166,35 @@ def generate_subqueries(foods: list[dict]) -> dict:
 # Отбор кандидатов
 # ---------------------------------------------------------------------------
 
-def build_index(foods: list[dict]) -> dict:
+def build_index(foods: list[dict]) -> list[tuple]:
     """Индекс блюд {хеш ключа: {номер блюда: вес этого ключа у блюда}}.
-    Ключи - как в generate_subqueries: вариант названия (compile_names от name и alternative_names) с cook и/или brand блюда.
+    Ключи - как в generate_subqueries: вариант названия (compile_names от name и alternative_names) с каждым этапом cooks и/или brand блюда.
     Вес ключа - confidence варианта названия, то есть доля слов названия блюда в ключе."""
-    dst = {}
-    for number, food in enumerate(foods):
-        cooks = food.get('cook')
-        for text in [food['name'], *food.get('alternative_names', [])]:
+    dst = defaultdict(list)
+    for id, food in enumerate(foods):
+        cooks = food.get('cooks') or [None]  # без этапов приготовления - только ключи name и name+brand
+        names = [food['name'], *food.get('alternative_names', [])]  # не дописывать в список самого блюда
+        brand = food.get('brand')
+        weights = defaultdict(float)
+
+        for text in names:
             for name, weight in compile_names(list(tokenize(text))).items():
-                for cook in cooks if isinstance(cooks, list) else [cooks]:
-                    key = {'name': name, 'cook': cook, 'brand': food.get('brand')}
+                for cook in cooks:
+                    key = {'name': name, 'cook': cook, 'brand': brand}
                     for keys in CONFIDENCE:
                         if all(key[k] for k in keys):
                             hash = CityHash64(' '.join([key[k] for k in keys]))
-                            postings = dst.setdefault(hash, {})
-                            postings[number] = max(postings.get(number, 0), weight)
+                            weights[hash] = max(weights[hash], weight)
+
+        for hash, weight in weights.items():
+            dst[hash].append((id, weight))
 
     return dst
 
 
 @lru_cache(maxsize=None)
 def load_foods() -> tuple:
-    """Блюда каталога и их индекс (см. build_index). Собирается один раз, при первом поиске."""
+    """Блюда каталога и их индекс. Собирается один раз, при первом поиске."""
     with open(Path(__file__).with_name('foods.jsonl'), encoding='utf-8') as file:
         foods = [json.loads(line) for line in file]
     return foods, build_index(foods)
@@ -199,12 +206,12 @@ def retrieve_candidates(subqueries: dict) -> list[dict]:
     Кандидат - копия блюда (search дописывает в него confidence), в порядке каталога."""
     foods, index = load_foods()
 
-    matched = {}
+    matched = defaultdict(float)
     for hash, confidence in subqueries.items():
-        for number, weight in index.get(hash, {}).items():
-            matched.setdefault(number, {})[hash] = confidence * weight
+        for id, weight in index.get(hash, []):
+            matched[id] = max(matched[id], weight * confidence)
 
-    return [{**foods[number], 'matched': matched[number]} for number in sorted(matched)]
+    return [{**foods[id], 'matched': matched[id]} for id in sorted(matched)]
 
 
 # ---------------------------------------------------------------------------
