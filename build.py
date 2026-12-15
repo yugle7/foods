@@ -13,6 +13,6 @@ FILES = ['index.py', 'search.py', 'brands.json', 'cooks.json', 'requirements.txt
 with zipfile.ZipFile(ROOT / 'function.zip', 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
     for name in FILES:
         archive.write(ROOT / name, name)
-    archive.writestr(search.CATALOG.name, pickle.dumps(search.build_catalog(), protocol=pickle.HIGHEST_PROTOCOL))
+    archive.writestr(search.CATALOG.name, pickle.dumps(search.build_catalog(search.read_foods()),protocol=pickle.HIGHEST_PROTOCOL))
 
 print(f"function.zip: {(ROOT / 'function.zip').stat().st_size / 2 ** 20:.1f} МБ")
