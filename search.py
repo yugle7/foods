@@ -1,4 +1,6 @@
+import heapq
 import json
+import pickle
 import re
 import unicodedata
 from collections import defaultdict
@@ -7,7 +9,6 @@ from itertools import combinations
 from pathlib import Path
 
 import pymorphy3
-from cityhash import CityHash64
 from rapidfuzz import fuzz
 
 # ---------------------------------------------------------------------------
@@ -24,6 +25,10 @@ CONFIDENCE = {
 
 # Сколько слов названия можно отбросить в одном варианте: длинное название не должно давать 2^n вариантов
 NAME_MAX_DROPPED = 2
+
+# Первый отсев: точно (get_confidence) оцениваются только столько лучших кандидатов по matched
+# и все с тем же matched, что у последнего из них: из равных не выбрасывается случайный
+CANDIDATES_MAX = 100
 
 # Служебные слова (предлоги, союзы, частицы) в название не входят: «суп с грибами» = «грибы суп»
 FUNCTION_POS = {'PREP', 'CONJ', 'PRCL', 'INTJ'}
@@ -171,19 +176,20 @@ def parse_foods(query: str) -> list[dict]:
 
 
 def subquery_keys(name: str, cook: str | None, brand: str | None):
-    """Хеши ключей поиска из названия, способа и бренда с весами CONFIDENCE (ключи с пустыми полями пропускаются)."""
+    """Ключи поиска из названия, способа и бренда с весами CONFIDENCE (ключи с пустыми полями пропускаются):
+    "грудка куриный", 0.7; "грудка куриный жареное", 0.8; ..."""
     fields = {'name': name, 'cook': cook, 'brand': brand}
     for keys, confidence in CONFIDENCE.items():
         if all(fields[key] for key in keys):
-            yield CityHash64(' '.join(fields[key] for key in keys)), confidence
+            yield ' '.join(fields[key] for key in keys), confidence
 
 
 def generate_subqueries(foods: list[dict]) -> dict:
-    """Подзапросы {хеш ключа: вес}: вес = confidence разбора x вес CONFIDENCE ключа (лучший из разборов)."""
+    """Подзапросы {ключ: вес}: вес = confidence разбора x вес CONFIDENCE ключа (лучший из разборов)."""
     dst = {}
     for food in foods:
-        for hash, confidence in subquery_keys(food['name'], food['cook'], food['brand']):
-            dst[hash] = max(dst.get(hash, 0), food['confidence'] * confidence)
+        for key, confidence in subquery_keys(food['name'], food['cook'], food['brand']):
+            dst[key] = max(dst.get(key, 0), food['confidence'] * confidence)
 
     return dst
 
@@ -194,7 +200,7 @@ def generate_subqueries(foods: list[dict]) -> dict:
 
 
 def build_index(foods: list[dict]) -> dict:
-    """Индекс блюд {хеш ключа: [(номер блюда, вес ключа у блюда)]}.
+    """Индекс блюд {ключ: [(номер блюда, вес ключа у блюда)]}.
     Ключи - как в generate_subqueries: варианты названий блюда (compile_names от ru и rus) с каждым этапом cooks и брендом;
     вес - доля слов названия блюда в ключе."""
     index = defaultdict(list)
@@ -203,35 +209,47 @@ def build_index(foods: list[dict]) -> dict:
         for text in [food['ru'], *food.get('rus', [])]:
             for name, weight in compile_names(tokenize(text)).items():
                 for cook in food.get('cooks') or [None]:
-                    for hash, _ in subquery_keys(name, cook, food.get('brand')):
-                        weights[hash] = max(weights[hash], weight)
+                    for key, _ in subquery_keys(name, cook, food.get('brand')):
+                        weights[key] = max(weights[key], weight)
 
-        for hash, weight in weights.items():
-            index[hash].append((id, weight))
+        for key, weight in weights.items():
+            index[key].append((id, weight))
 
     return index
 
 
-@lru_cache(maxsize=None)
-def load_foods() -> tuple:
-    """Блюда каталога и их индекс. Собирается один раз, при первом поиске."""
+# Готовые блюда и индекс: build.py кладет этот файл в архив облачной функции. Локально его нет - каталог собирается
+CATALOG = Path(__file__).with_name('catalog.pickle')
+
+
+def build_catalog() -> tuple:
+    """Блюда из foods.jsonl и их индекс (~2 с)."""
     with open(Path(__file__).with_name('foods.jsonl'), encoding='utf-8') as file:
         foods = [json.loads(line) for line in file]
     return foods, build_index(foods)
 
 
+@lru_cache(maxsize=None)
+def load_foods() -> tuple:
+    """Блюда каталога и их индекс, один раз на процесс: из CATALOG (~0.2 с), если он есть, иначе build_catalog."""
+    if CATALOG.exists():
+        return pickle.loads(CATALOG.read_bytes())
+    return build_catalog()
+
+
 def retrieve_candidates(subqueries: dict) -> list[dict]:
-    """Блюда, у которых есть ключ хотя бы одного подзапроса, в порядке каталога.
+    """Блюда, у которых есть ключ хотя бы одного подзапроса: CANDIDATES_MAX лучших по matched.
     Кандидат - копия блюда (search дописывает в нее confidence, каталог не меняется)
     с 'matched' - лучшим весом подзапроса x вес ключа у блюда."""
     foods, index = load_foods()
 
     matched = defaultdict(float)
-    for hash, confidence in subqueries.items():
-        for id, weight in index.get(hash, []):
+    for key, confidence in subqueries.items():
+        for id, weight in index.get(key, []):
             matched[id] = max(matched[id], confidence * weight)
 
-    return [{**foods[id], 'matched': matched[id]} for id in sorted(matched)]
+    cutoff = min(heapq.nlargest(CANDIDATES_MAX, matched.values()), default=0)
+    return [{**foods[id], 'matched': score} for id, score in matched.items() if score >= cutoff]
 
 
 # ---------------------------------------------------------------------------
@@ -335,4 +353,4 @@ def search(query: str) -> dict | None:
     for candidate in candidates:
         candidate['confidence'] = get_confidence(foods, candidate)
 
-    return max(candidates, key=lambda candidate: candidate['confidence'], default=None)
+    return max(candidates, key=lambda q: q['confidence'], default=None)

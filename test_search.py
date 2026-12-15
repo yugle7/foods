@@ -1,4 +1,6 @@
 import json
+import pickle
+import tempfile
 import unicodedata
 import unittest
 from pathlib import Path
@@ -306,11 +308,36 @@ class RetrieveCandidatesTest(unittest.TestCase):
     def test_no_match_gives_empty_list(self):
         self.assertEqual(self.retrieve("борщ"), [])
 
-    def test_candidates_are_copies_of_foods_in_catalog_order(self):
+    def test_candidates_are_copies_of_foods(self):
         candidates = self.retrieve("куриная грудка")
-        self.assertEqual([candidate["ru"] for candidate in candidates], ["куриная грудка", "куриная грудка без кожи"])
+        self.assertEqual({candidate["ru"] for candidate in candidates}, {"куриная грудка", "куриная грудка без кожи"})
         candidates[0]["confidence"] = 1.0
         self.assertEqual(self.FOODS[0], {"ru": "куриная грудка", "cooks": ["жареное"]})
+
+    def test_only_best_by_matched_pass_with_all_ties(self):
+        foods = [{"ru": name} for name in "абвгд"]
+        index = {1: [(4, 1.0), (0, 0.5), (1, 1.0), (2, 0.2), (3, 0.5)]}
+        with mock.patch.object(search, "load_foods", return_value=(foods, index)), \
+                mock.patch.object(search, "CANDIDATES_MAX", 3):
+            candidates = search.retrieve_candidates({1: 1.0})
+        # 3 лучших: д, б (1.0) и а или г (0.5) - проходят оба с 0.5, но не в (0.2)
+        self.assertEqual({candidate["ru"] for candidate in candidates}, {"а", "б", "г", "д"})
+
+
+class LoadFoodsTest(unittest.TestCase):
+    def test_ready_catalog_file_is_used_instead_of_building(self):
+        catalog = ([{"ru": "чипсы"}], {"чипсы": [(0, 1.0)]})
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "catalog.pickle"
+            path.write_bytes(pickle.dumps(catalog))
+            with mock.patch.object(search, "CATALOG", path), mock.patch.object(search, "build_catalog") as build:
+                self.assertEqual(search.load_foods.__wrapped__(), catalog)
+        build.assert_not_called()
+
+    def test_without_catalog_file_it_is_built(self):
+        with mock.patch.object(search, "CATALOG", Path("/nonexistent/catalog.pickle")), \
+                mock.patch.object(search, "build_catalog", return_value="built"):
+            self.assertEqual(search.load_foods.__wrapped__(), "built")
 
 
 class RealCatalogTest(unittest.TestCase):

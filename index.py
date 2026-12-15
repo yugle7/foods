@@ -1,24 +1,20 @@
+"""Облачная функция (точка входа index.handler): GET ?query=жареная куриная грудка ->
+самое подходящее блюдо каталога в JSON (с confidence) или null, если ничего не нашлось."""
 import json
 
-from search import search
+import search
+
+# Каталог и индекс (catalog.pickle из архива, собранного build.py) загружаются при запуске экземпляра функции,
+# а не на первом запросе пользователя
+search.load_foods()
 
 
-def handler(event, context):
-    if event.get('httpMethod') != 'GET':
-        return response(405, {'error': 'Method not allowed, use POST'})
-    if not event.get('body'):
-        return response(400, {'error': 'Missing request body'})
-
-    query = ...
-
-    if not query:
-        return response(400, {'error': 'Empty "query"'})
-
-    try:
-        return response(200, search(query))
-    except Exception as e:
-        return response(500, {'error': f'Internal error: {e}'})
-
-
-def response(code: int, body) -> dict:
-    return {'statusCode': code, 'headers': {'content-type': 'application/json'}, 'body': json.dumps(body)}
+def handler(event: dict, context) -> dict:
+    food = search.search(event['queryStringParameters'].get('query', ''))
+    if food:
+        del food['matched']  # служебный вес отбора кандидатов
+    return {
+        'statusCode': 200,
+        'headers': {'Content-Type': 'application/json; charset=utf-8'},
+        'body': json.dumps(food, ensure_ascii=False),
+    }

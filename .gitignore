@@ -13,3 +13,5 @@ work
 .vscode
 .pytest_cache
 __pycache__
+function.zip
+catalog.pickle
