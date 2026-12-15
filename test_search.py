@@ -128,11 +128,11 @@ class CooksFileTest(unittest.TestCase):
                 self.assertNotIn("cook", food)
                 cooks = food.get("cooks", ["этап"])
                 self.assertIsInstance(cooks, list)
-                self.assertTrue(cooks, food["name"])
+                self.assertTrue(cooks, food["ru"])
                 for stage in cooks:
-                    self.assertTrue(isinstance(stage, str) and stage, food["name"])
-                    self.assertNotIn(",", stage, food["name"])
-                    self.assertNotIn(" и ", stage, food["name"])
+                    self.assertTrue(isinstance(stage, str) and stage, food["ru"])
+                    self.assertNotIn(",", stage, food["ru"])
+                    self.assertNotIn(" и ", stage, food["ru"])
 
     def test_one_cook_per_phrase(self):
         self.assertTrue(all(isinstance(cook, str) and cook for cook in search.COOKS.values()))
@@ -256,10 +256,10 @@ class GenerateSubqueriesTest(unittest.TestCase):
 
 class RetrieveCandidatesTest(unittest.TestCase):
     FOODS = [
-        {"name": "куриная грудка", "cooks": ["жареное"]},
-        {"name": "куриная грудка без кожи"},
-        {"name": "чипсы", "brand": "lays", "cooks": ["жареное", "соленое"]},
-        {"name": "cannelloni", "alternative_names": ["каннеллони"]},
+        {"ru": "куриная грудка", "cooks": ["жареное"]},
+        {"ru": "куриная грудка без кожи"},
+        {"ru": "чипсы", "brand": "lays", "cooks": ["жареное", "соленое"]},
+        {"ru": "cannelloni", "rus": ["каннеллони"]},
     ]
 
     def retrieve(self, query):
@@ -267,7 +267,7 @@ class RetrieveCandidatesTest(unittest.TestCase):
             return search.retrieve_candidates(search.generate_subqueries(search.parse_foods(query)))
 
     def best(self, query):
-        return {candidate["name"]: candidate["matched"] for candidate in self.retrieve(query)}
+        return {candidate["ru"]: candidate["matched"] for candidate in self.retrieve(query)}
 
     def test_exact_name_gets_subquery_weight_and_longer_name_its_share(self):
         best = self.best("куриная грудка")
@@ -279,14 +279,14 @@ class RetrieveCandidatesTest(unittest.TestCase):
         self.assertAlmostEqual(self.retrieve("куриная грудка")[1]["matched"], 0.7 * 2 / 3)
 
     def test_food_without_cooks_is_found_by_name_and_brand(self):
-        foods = [{"name": "чипсы", "brand": "lays"}]
+        foods = [{"ru": "чипсы", "brand": "lays"}]
         with mock.patch.object(search, "load_foods", return_value=(foods, search.build_index(foods))):
             candidates = search.retrieve_candidates(search.generate_subqueries(search.parse_foods("чипсы лейс")))
         self.assertAlmostEqual(candidates[0]["matched"], 0.9)
 
     def test_build_index_does_not_change_foods(self):
         search.build_index(self.FOODS)
-        self.assertEqual(self.FOODS[3], {"name": "cannelloni", "alternative_names": ["каннеллони"]})
+        self.assertEqual(self.FOODS[3], {"ru": "cannelloni", "rus": ["каннеллони"]})
 
     def test_cook_and_brand_of_food_are_in_keys(self):
         self.assertAlmostEqual(self.best("жареная куриная грудка")["куриная грудка"], 0.8)
@@ -295,7 +295,7 @@ class RetrieveCandidatesTest(unittest.TestCase):
     def test_every_cook_of_list_is_indexed(self):
         self.assertAlmostEqual(self.best("соленые чипсы lays")["чипсы"], 1.0)
 
-    def test_alternative_names_are_indexed(self):
+    def test_rus_are_indexed(self):
         self.assertEqual(self.best("каннеллони"), {"cannelloni": 0.7})
 
     def test_no_match_gives_empty_list(self):
@@ -303,9 +303,9 @@ class RetrieveCandidatesTest(unittest.TestCase):
 
     def test_candidates_are_copies_of_foods_in_catalog_order(self):
         candidates = self.retrieve("куриная грудка")
-        self.assertEqual([candidate["name"] for candidate in candidates], ["куриная грудка", "куриная грудка без кожи"])
+        self.assertEqual([candidate["ru"] for candidate in candidates], ["куриная грудка", "куриная грудка без кожи"])
         candidates[0]["confidence"] = 1.0
-        self.assertEqual(self.FOODS[0], {"name": "куриная грудка", "cooks": ["жареное"]})
+        self.assertEqual(self.FOODS[0], {"ru": "куриная грудка", "cooks": ["жареное"]})
 
 
 class RealCatalogTest(unittest.TestCase):

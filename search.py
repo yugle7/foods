@@ -168,12 +168,12 @@ def generate_subqueries(foods: list[dict]) -> dict:
 
 def build_index(foods: list[dict]) -> list[tuple]:
     """Индекс блюд {хеш ключа: {номер блюда: вес этого ключа у блюда}}.
-    Ключи - как в generate_subqueries: вариант названия (compile_names от name и alternative_names) с каждым этапом cooks и/или brand блюда.
+    Ключи - как в generate_subqueries: вариант названия (compile_names от ru и rus) с каждым этапом cooks и/или brand блюда.
     Вес ключа - confidence варианта названия, то есть доля слов названия блюда в ключе."""
     dst = defaultdict(list)
     for id, food in enumerate(foods):
         cooks = food.get('cooks') or [None]  # без этапов приготовления - только ключи name и name+brand
-        names = [food['name'], *food.get('alternative_names', [])]  # не дописывать в список самого блюда
+        names = [food['ru'], *food.get('rus', [])]  # не дописывать в список самого блюда
         brand = food.get('brand')
         weights = defaultdict(float)
 
