@@ -235,6 +235,11 @@ class ParseFoodsTest(unittest.TestCase):
             [("гриль", None, None), ("", None, "жарка"), ("", "гриль", None)],
         )
 
+    def test_query_of_only_brand_gives_empty_name_not_skipped_by_subqueries(self):
+        foods = self.parse("лейс", brands=self.NONE + [({0}, "lays")], names=search.compile_names)
+        self.assertIn({"name": "", "brand": "lays", "cook": None, "confidence": 1.0}, foods)
+        self.assertEqual(len(search.generate_subqueries(foods)), 1)  # только название «лейс» без бренда
+
 
 class GenerateSubqueriesTest(unittest.TestCase):
     def food(self, name, brand=None, cook=None, confidence=1.0):
@@ -324,6 +329,82 @@ class RealCatalogTest(unittest.TestCase):
         # «артишок»: cooks ["сырое", "замороженное"]
         self.assertAlmostEqual(self.best("артишок сырой"), 0.8)
         self.assertAlmostEqual(self.best("артишок замороженный"), 0.8)
+
+    def test_search_picks_dish_with_query_name_brand_and_cook(self):
+        found = search.search("куриная грудка")
+        self.assertEqual((found["confidence"], found.get("brand"), found.get("cooks")), (1.0, None, None))
+        self.assertIn("жареное", search.search("жареная куриная грудка")["cooks"])
+        self.assertIn("сварено на воде", search.search("гречка на воде")["cooks"])
+        self.assertEqual(search.search("чипсы лейс")["brand"], "lays")
+        self.assertEqual(search.search("кока кола")["brand"], "coca-cola")
+        self.assertIn("3.2%", search.search("молоко 3.2%")["ru"])
+        self.assertIsNone(search.search("xyzzy"))
+        self.assertIsNone(search.search(""))
+
+    def test_searches_do_not_change_each_other_or_catalog(self):
+        first = search.search("куриная грудка")
+        search.search("грудка")  # то же блюдо среди кандидатов, но с меньшей уверенностью
+        self.assertEqual(first["confidence"], 1.0)
+        self.assertFalse(any("confidence" in food or "matched" in food for food in search.load_foods()[0]))
+
+
+class GetConfidenceTest(unittest.TestCase):
+    FULL = {"nutrients": {"energy": 1}, "vitamins": {"c": 1}, "minerals": {"k": 1}}
+
+    def confidence(self, query, **dish):
+        return search.get_confidence(search.parse_foods(query), {**self.FULL, **dish})
+
+    def test_same_name_in_any_order_and_form_gives_1(self):
+        self.assertEqual(self.confidence("куриная грудка", ru="грудки куриные"), 1.0)
+        self.assertEqual(self.confidence("банан", ru="молоко"), 0.0)
+
+    def test_missing_query_word_is_worse_than_extra_dish_word(self):
+        extra = self.confidence("куриная грудка", ru="куриная грудка без кожи")
+        missing = self.confidence("куриная грудка", ru="грудка")
+        self.assertGreater(1.0, extra)
+        self.assertGreater(extra, missing)
+
+    def test_best_of_ru_and_rus(self):
+        self.assertEqual(self.confidence("каннеллони", ru="cannelloni", rus=["каннеллони"]), 1.0)
+
+    def test_requested_brand_then_no_brand_then_other_brand(self):
+        same = self.confidence("чипсы лейс", ru="чипсы", brand="lays")
+        none = self.confidence("чипсы лейс", ru="чипсы")
+        other = self.confidence("чипсы лейс", ru="чипсы", brand="pringles")
+        self.assertEqual(same, 1.0)
+        self.assertGreater(none, other)
+        self.assertGreater(same, none)
+
+    def test_without_brand_in_query_generic_dish_wins(self):
+        self.assertGreater(self.confidence("чипсы", ru="чипсы"), self.confidence("чипсы", ru="чипсы", brand="lays"))
+
+    def test_brand_named_in_query_is_not_extra(self):
+        self.assertEqual(self.confidence("кока кола", ru="кока-кола", brand="coca-cola"), 1.0)
+
+    def test_requested_cook_is_any_of_dish_stages(self):
+        query = "жареная куриная грудка"
+        same = self.confidence(query, ru="куриная грудка", cooks=["замороженное", "жареное"])
+        none = self.confidence(query, ru="куриная грудка")
+        other = self.confidence(query, ru="куриная грудка", cooks=["вареное"])
+        self.assertEqual(same, 1.0)
+        self.assertGreater(none, other)
+        self.assertGreater(same, none)
+        self.assertGreater(self.confidence("яблоко", ru="яблоко"), self.confidence("яблоко", ru="яблоко", cooks=["печеное"]))
+
+    def test_own_brand_and_cook_words_in_dish_name_do_not_hurt(self):
+        self.assertEqual(self.confidence("жареная куриная грудка", ru="жареная куриная грудка", cooks=["жареное"]), 1.0)
+        self.assertEqual(self.confidence("чипсы лейс", ru="лейс чипсы", brand="lays"), 1.0)
+
+    def test_typo_counts_partly_but_numbers_and_negations_only_exactly(self):
+        self.assertTrue(0.8 < self.confidence("куриная грутка", ru="куриная грудка") < 1.0)
+        self.assertEqual(search.word_similarity("малина", "калина"), 0.0)
+        self.assertEqual(self.confidence("молоко 3.2%", ru="молоко 2.5%"), 0.5)
+        self.assertLess(self.confidence("кофе без сахара", ru="кофе с сахаром"), self.confidence("кофе без сахара", ru="кофе"))
+
+    def test_more_complete_data_wins_among_same_dishes(self):
+        partial = search.get_confidence(search.parse_foods("банан"), {"ru": "банан", "nutrients": {"energy": 1}})
+        self.assertAlmostEqual(partial, 1 - search.DATA_WEIGHT * 2 / 3)  # нет 2 из 3 разделов
+        self.assertGreater(self.confidence("банан", ru="банан"), partial)
 
 
 class SearchTest(unittest.TestCase):

@@ -8,11 +8,13 @@ from pathlib import Path
 
 import pymorphy3
 from cityhash import CityHash64
+from rapidfuzz import fuzz
 
 # ---------------------------------------------------------------------------
 # Параметры алгоритма
 # ---------------------------------------------------------------------------
 
+# Ключи поиска (подзапросы) - сочетания полей разбора запроса - и их вес: чем больше полей совпало, тем выше
 CONFIDENCE = {
     ('name',): 0.7,
     ('name', 'cook'): 0.8,
@@ -39,8 +41,31 @@ COOKS = json.loads(Path(__file__).with_name('cooks.json').read_text(encoding='ut
 # Лемматизатор слов запроса (для способов приготовления и названий)
 MORPH = pymorphy3.MorphAnalyzer()
 
+# Точное ранжирование (get_confidence): уверенность = название x бренд x способ приготовления x полнота данных.
+# Название - F-мера слов запроса и блюда; пропущенное слово запроса хуже лишнего слова блюда:
+# «куриная грудка» -> «куриная грудка без кожи» (лишнее слово) лучше, чем «грудка» (пропущено слово)
+NAME_RECALL_BETA = 2
+
+# Слово с опечаткой засчитывается долей похожести (rapidfuzz), если она не меньше порога и первые буквы совпадают:
+# «грутка» ~ «грудка» (0.83), но не «калина» ~ «малина». Числа и отрицания - только точно: «3.2» != «2.5»
+FUZZY_MIN = 0.8
+
+# Множители, если бренд не совпал: в запросе бренд, у блюда другой / бренда нет; в запросе бренда нет, у блюда есть
+BRAND_OTHER = 0.3
+BRAND_MISSING = 0.5
+BRAND_EXTRA = 0.95
+
+# То же для способа приготовления: у блюда другие этапы / этапов нет; в запросе способа нет, у блюда есть
+COOK_OTHER = 0.5
+COOK_MISSING = 0.7
+COOK_EXTRA = 0.9
+
+# Из одинаковых блюд лучше то, где есть все разделы данных: без витаминов и минералов - до 5% меньше
+DATA_SECTIONS = ('nutrients', 'vitamins', 'minerals')
+DATA_WEIGHT = 0.05
+
 # ---------------------------------------------------------------------------
-# Структуры данных
+# Слова
 # ---------------------------------------------------------------------------
 
 
@@ -69,46 +94,9 @@ def is_function_word(token: str) -> bool:
     return MORPH.parse(token)[0].tag.POS in FUNCTION_POS
 
 
-# ---------------------------------------------------------------------------
-# Бренд и способ приготовления в запросе
-# ---------------------------------------------------------------------------
-
-
-def find_brands(tokens: list[str]) -> list:
-    """Найти все варианты брендов по нормализованным токенам запроса.
-    Список пар (set индексов токенов бренда, бренд), первая - «без бренда» (set(), None).
-    Бренд - как в каталоге; слова бренда подряд и целиком, без лемматизации."""
-    dst = [(set(), None)]
-    for start in range(len(tokens)):
-        for end in range(start + 1, len(tokens) + 1):
-            brand = BRANDS.get(' '.join(tokens[start:end]))
-            if brand:
-                dst.append((set(range(start, end)), brand))
-
-    return dst
-
-
-def find_cooks(tokens: list[str]) -> list:
-    """Найти в токенах запроса способы приготовления.
-    Список пар (set индексов токенов способа, способ), первая - «без способа» (set(), None).
-    Способ - как в каталоге; слова фразы подряд и целиком, в любой форме (сравниваются начальные формы)."""
-    lemmas = [lemma(token) for token in tokens]
-
-    dst = [(set(), None)]
-    for start in range(len(tokens)):
-        for end in range(start + 1, len(tokens) + 1):
-            cook = COOKS.get(' '.join(lemmas[start:end]))
-            if cook:
-                dst.append((set(range(start, end)), cook))
-
-    return dst
-
-
-def compile_names(tokens: list[str]) -> dict:
-    """Составить всевозможные варианты названия блюда (с точностью до порядка слов - отсортировать лексикографически).
-    Словарь {название-строка: confidence} без повторов, первым - полное название с confidence 1.
-    Слова - в начальной форме, без служебных; вариант - подмножество слов (отброшено не больше NAME_MAX_DROPPED),
-    confidence - доля оставшихся слов: «суп с грибами» -> {"гриб суп": 1, "гриб": 0.5, "суп": 0.5}."""
+def name_words(tokens: list[str]) -> list[str]:
+    """Слова названия: начальные формы без служебных слов и повторов, отрицание при следующем слове, по алфавиту.
+    «кофе без сахара» -> ["без сахар", "кофе"]."""
     words, negation = set(), None
     for token in tokens:
         if token in NEGATIONS:
@@ -116,7 +104,15 @@ def compile_names(tokens: list[str]) -> dict:
         elif not is_function_word(token):
             words.add(f'{negation} {lemma(token)}' if negation else lemma(token))
             negation = None
-    words = sorted(words)
+    return sorted(words)
+
+
+def compile_names(tokens: list[str]) -> dict:
+    """Составить всевозможные варианты названия блюда (с точностью до порядка слов - отсортировать лексикографически).
+    Словарь {название-строка: confidence} без повторов, первым - полное название с confidence 1.
+    Слова - как в name_words; вариант - подмножество слов (отброшено не больше NAME_MAX_DROPPED),
+    confidence - доля оставшихся слов: «суп с грибами» -> {"гриб суп": 1, "гриб": 0.5, "суп": 0.5}."""
+    words = name_words(tokens)
 
     dst = {}
     smallest = max(len(words) - NAME_MAX_DROPPED, 1)
@@ -127,37 +123,67 @@ def compile_names(tokens: list[str]) -> dict:
     return dst
 
 
-def parse_foods(query: str) -> list[dict]:
-    """Разобрать запрос: название блюда, бренд, способ приготовления."""
-    tokens = tokenize(query)
+# ---------------------------------------------------------------------------
+# Разбор запроса
+# ---------------------------------------------------------------------------
 
-    cooks = find_cooks(tokens)
-    brands = find_brands(tokens)
 
-    dst = []
-    for i, brand in brands:
-        for j, cook in cooks:
-            k = i | j
-            if len(i) + len(j) == len(k):
-                for name, confidence in compile_names([token for index, token in enumerate(tokens) if index not in k]).items():
-                    dst.append({
-                        'name': name,
-                        'brand': brand,
-                        'cook': cook,
-                        'confidence': confidence
-                    })
+def find_phrases(words: list[str], table: dict) -> list:
+    """Найти фразы таблицы в словах (слова фразы подряд и целиком).
+    Список пар (set индексов слов фразы, значение из таблицы), первая - «ничего» (set(), None)."""
+    dst = [(set(), None)]
+    for start in range(len(words)):
+        for end in range(start + 1, len(words) + 1):
+            value = table.get(' '.join(words[start:end]))
+            if value:
+                dst.append((set(range(start, end)), value))
 
     return dst
 
 
-def generate_subqueries(foods: list[dict]) -> dict:
-    dst = {}
+def find_brands(tokens: list[str]) -> list:
+    """Бренды в токенах запроса (как в каталоге), без лемматизации: «лейс» -> lays. Формат - как в find_phrases."""
+    return find_phrases(tokens, BRANDS)
 
+
+def find_cooks(tokens: list[str]) -> list:
+    """Способы приготовления в токенах запроса (этап из cooks каталога), слова в любой форме: «жареная» -> жареное."""
+    return find_phrases([lemma(token) for token in tokens], COOKS)
+
+
+def parse_foods(query: str) -> list[dict]:
+    """Разобрать запрос: все сочетания найденных бренда и способа приготовления (их слова не пересекаются),
+    из остальных слов - варианты названия (compile_names). Запрос из одного бренда и/или способа («кока кола»)
+    дает пустое название: для отбора кандидатов оно не годится, но нужно get_confidence."""
+    tokens = tokenize(query)
+    cooks = find_cooks(tokens)
+
+    dst = []
+    for brand_span, brand in find_brands(tokens):
+        for cook_span, cook in cooks:
+            if brand_span & cook_span:
+                continue
+            rest = [token for index, token in enumerate(tokens) if index not in brand_span | cook_span]
+            for name, confidence in (compile_names(rest) or {'': 1.0}).items():
+                dst.append({'name': name, 'brand': brand, 'cook': cook, 'confidence': confidence})
+
+    return dst
+
+
+def subquery_keys(name: str, cook: str | None, brand: str | None):
+    """Хеши ключей поиска из названия, способа и бренда с весами CONFIDENCE (ключи с пустыми полями пропускаются)."""
+    fields = {'name': name, 'cook': cook, 'brand': brand}
+    for keys, confidence in CONFIDENCE.items():
+        if all(fields[key] for key in keys):
+            yield CityHash64(' '.join(fields[key] for key in keys)), confidence
+
+
+def generate_subqueries(foods: list[dict]) -> dict:
+    """Подзапросы {хеш ключа: вес}: вес = confidence разбора x вес CONFIDENCE ключа (лучший из разборов)."""
+    dst = {}
     for food in foods:
-        for keys, confidence in CONFIDENCE.items():
-            if all(food[key] for key in keys):
-                hash = CityHash64(' '.join([food[key] for key in keys]))
-                dst[hash] = max(dst.get(hash, 0), food['confidence'] * confidence)
+        for hash, confidence in subquery_keys(food['name'], food['cook'], food['brand']):
+            dst[hash] = max(dst.get(hash, 0), food['confidence'] * confidence)
 
     return dst
 
@@ -166,30 +192,24 @@ def generate_subqueries(foods: list[dict]) -> dict:
 # Отбор кандидатов
 # ---------------------------------------------------------------------------
 
-def build_index(foods: list[dict]) -> list[tuple]:
-    """Индекс блюд {хеш ключа: {номер блюда: вес этого ключа у блюда}}.
-    Ключи - как в generate_subqueries: вариант названия (compile_names от ru и rus) с каждым этапом cooks и/или brand блюда.
-    Вес ключа - confidence варианта названия, то есть доля слов названия блюда в ключе."""
-    dst = defaultdict(list)
-    for id, food in enumerate(foods):
-        cooks = food.get('cooks') or [None]  # без этапов приготовления - только ключи name и name+brand
-        names = [food['ru'], *food.get('rus', [])]  # не дописывать в список самого блюда
-        brand = food.get('brand')
-        weights = defaultdict(float)
 
-        for text in names:
-            for name, weight in compile_names(list(tokenize(text))).items():
-                for cook in cooks:
-                    key = {'name': name, 'cook': cook, 'brand': brand}
-                    for keys in CONFIDENCE:
-                        if all(key[k] for k in keys):
-                            hash = CityHash64(' '.join([key[k] for k in keys]))
-                            weights[hash] = max(weights[hash], weight)
+def build_index(foods: list[dict]) -> dict:
+    """Индекс блюд {хеш ключа: [(номер блюда, вес ключа у блюда)]}.
+    Ключи - как в generate_subqueries: варианты названий блюда (compile_names от ru и rus) с каждым этапом cooks и брендом;
+    вес - доля слов названия блюда в ключе."""
+    index = defaultdict(list)
+    for id, food in enumerate(foods):
+        weights = defaultdict(float)
+        for text in [food['ru'], *food.get('rus', [])]:
+            for name, weight in compile_names(tokenize(text)).items():
+                for cook in food.get('cooks') or [None]:
+                    for hash, _ in subquery_keys(name, cook, food.get('brand')):
+                        weights[hash] = max(weights[hash], weight)
 
         for hash, weight in weights.items():
-            dst[hash].append((id, weight))
+            index[hash].append((id, weight))
 
-    return dst
+    return index
 
 
 @lru_cache(maxsize=None)
@@ -201,15 +221,15 @@ def load_foods() -> tuple:
 
 
 def retrieve_candidates(subqueries: dict) -> list[dict]:
-    """Вернуть кандидатов из базы блюд.
-    Каждый кандидат - блюдо из базы и 'matched': {хеш: subqueries[хеш] * вес этого ключа у блюда}.
-    Кандидат - копия блюда (search дописывает в него confidence), в порядке каталога."""
+    """Блюда, у которых есть ключ хотя бы одного подзапроса, в порядке каталога.
+    Кандидат - копия блюда (search дописывает в нее confidence, каталог не меняется)
+    с 'matched' - лучшим весом подзапроса x вес ключа у блюда."""
     foods, index = load_foods()
 
     matched = defaultdict(float)
     for hash, confidence in subqueries.items():
         for id, weight in index.get(hash, []):
-            matched[id] = max(matched[id], weight * confidence)
+            matched[id] = max(matched[id], confidence * weight)
 
     return [{**foods[id], 'matched': matched[id]} for id in sorted(matched)]
 
@@ -219,28 +239,100 @@ def retrieve_candidates(subqueries: dict) -> list[dict]:
 # ---------------------------------------------------------------------------
 
 
+def split_name(name: str) -> list[str]:
+    """Слова названия из строки parse_foods (отрицание - вместе со словом): "без сахар кофе" -> ["без сахар", "кофе"]."""
+    words = []
+    for word in name.split():
+        if words and words[-1] in NEGATIONS:
+            words[-1] += ' ' + word
+        else:
+            words.append(word)
+    return words
+
+
+@lru_cache(maxsize=100_000)
+def dish_names(text: str, brand: str | None, cooks: tuple) -> tuple:
+    """Слова названия блюда (как в name_words): все и без слов его собственных бренда и этапов приготовления.
+    «жареная куриная грудка» с cooks ("жареное",) -> ({"грудка", "жареный", "куриный"}, {"грудка", "куриный"})."""
+    tokens = tokenize(text)
+    own = set()
+    for span, cook in find_cooks(tokens):
+        if cook in cooks:
+            own |= span
+    for span, found in find_brands(tokens):
+        if found == brand:
+            own |= span
+
+    rest = [token for index, token in enumerate(tokens) if index not in own]
+    return frozenset(name_words(tokens)), frozenset(name_words(rest))
+
+
+@lru_cache(maxsize=1_000_000)
+def word_similarity(a: str, b: str) -> float:
+    """Похожесть слов в [0, 1]: 1 - одинаковые, доля похожести - опечатка (см. FUZZY_MIN), иначе 0."""
+    if a == b:
+        return 1.0
+    if not (a.isalpha() and b.isalpha()) or a[0] != b[0]:
+        return 0.0
+    similarity = fuzz.ratio(a, b) / 100
+    return similarity if similarity >= FUZZY_MIN else 0.0
+
+
+def name_similarity(query: list[str], dish: frozenset) -> float:
+    """F-мера слов запроса и блюда: полнота - доля найденных слов запроса, точность - доля нужных слов блюда.
+    Пустое с пустым - 1: запрос из одного бренда («кока кола») и блюдо, название которого - только этот бренд."""
+    if not query or not dish:
+        return float(not query and not dish)
+    recall = sum(max(word_similarity(q, d) for d in dish) for q in query) / len(query)
+    precision = sum(max(word_similarity(q, d) for q in query) for d in dish) / len(dish)
+    beta2 = NAME_RECALL_BETA ** 2
+    return (1 + beta2) * precision * recall / (beta2 * precision + recall) if recall else 0.0
+
+
+def brand_factor(brand: str | None, dish_brand: str | None) -> float:
+    """Совпадение бренда разбора запроса и блюда (см. BRAND_*)."""
+    if brand:
+        return 1.0 if dish_brand == brand else BRAND_OTHER if dish_brand else BRAND_MISSING
+    return BRAND_EXTRA if dish_brand else 1.0
+
+
+def cook_factor(cook: str | None, dish_cooks: list) -> float:
+    """Совпадение способа приготовления разбора запроса с одним из этапов блюда (см. COOK_*)."""
+    if cook:
+        return 1.0 if cook in dish_cooks else COOK_OTHER if dish_cooks else COOK_MISSING
+    return COOK_EXTRA if dish_cooks else 1.0
+
+
 def get_confidence(foods: list[dict], candidate: dict) -> float:
-    """Оценить кандидата по компонентам (значения в [0, 1])"""
-    # ─── ПИШИТЕ ЗДЕСЬ ───────────────────────────────────────────────────
-    raise NotImplementedError
+    """Оценить кандидата по компонентам (значения в [0, 1]).
+    Для каждого разбора запроса с полным названием: похожесть названия (лучшая по ru и rus блюда)
+    x совпадение бренда x совпадение способа приготовления; лучший разбор умножается на полноту данных блюда."""
+    brand, cooks = candidate.get('brand'), candidate.get('cooks') or []
+    names = [words for text in [candidate['ru'], *candidate.get('rus', [])]
+             for words in dish_names(text, brand, tuple(cooks))]
+
+    best = 0.0
+    for food in foods:
+        if food['confidence'] < 1:  # варианты с отброшенными словами нужны только для отбора кандидатов
+            continue
+        name = max(name_similarity(split_name(food['name']), words) for words in names)
+        best = max(best, name * brand_factor(food['brand'], brand) * cook_factor(food['cook'], cooks))
+
+    data = sum(section in candidate for section in DATA_SECTIONS) / len(DATA_SECTIONS)
+    return best * (1 - DATA_WEIGHT * (1 - data))
 
 
 # ---------------------------------------------------------------------------
-# Готовые формула уверенности и поток поиска
+# Поиск
 # ---------------------------------------------------------------------------
 
 
 def search(query: str) -> dict | None:
-    assert query
-
+    """Самое подходящее блюдо каталога (с confidence) или None, если ничего не нашлось."""
     foods = parse_foods(query)
-    subqueries = generate_subqueries(foods)
-
-    candidates = retrieve_candidates(subqueries)
-    if not candidates:
-        return None
+    candidates = retrieve_candidates(generate_subqueries(foods))
 
     for candidate in candidates:
         candidate['confidence'] = get_confidence(foods, candidate)
 
-    return max(candidates, key=lambda q: q['confidence'])
+    return max(candidates, key=lambda candidate: candidate['confidence'], default=None)
