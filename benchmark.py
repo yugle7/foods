@@ -1,17 +1,18 @@
-"""Бенчмарк качества поиска (search.search).
+"""Бенчмарк качества поиска (search.search) на языке сборки (переменная окружения LANGUAGE, см. search.py).
 
 Наборы запросов:
-- manual: benchmark.jsonl - запросы, как их пишут пользователи, и правило, какое блюдо - правильный ответ:
-  регулярные выражения для ru, brand (целиком) и cook (ищется в ru и этапах cooks); ok - несколько правил на выбор;
-- synthetic: из коротких названий каталога - название, альтернативное название (rus), опечатка, обратный порядок слов,
-  + бренд, + способ приготовления (количество с единицами - «100 г» - приложение убирает до поиска). Правильный ответ - блюдо с тем же названием (тот же набор начальных
-  форм слов в ru или rus), с брендом и этапом приготовления из запроса, если они в нем есть.
+- manual: {язык}/benchmark.jsonl - запросы, как их пишут пользователи, и правило, какое блюдо - правильный ответ:
+  регулярные выражения для name, brand (целиком) и cook (ищется в name и этапах cooks); ok - несколько правил на выбор;
+- synthetic: из коротких названий каталога - название, альтернативное название (names), опечатка, обратный порядок
+  слов, + бренд, + способ приготовления (количество с единицами - «100 г» - приложение убирает до поиска).
+  Правильный ответ - блюдо с тем же названием (тот же набор начальных форм слов в name или names), с брендом
+  и этапом приготовления из запроса, если они в нем есть.
 Каждый набор делится на dev (по нему подбираются улучшения) и test (проверка, что они не подогнаны под dev).
 
 Метрики: точность - первое блюдо правильное; в кандидатах - правильное блюдо было среди кандидатов (иначе - ошибка
 отбора, а не ранжирования); ничего - поиск ничего не вернул.
 
-Запуск: .venv/bin/python benchmark.py [dev|test] - с ошибками этой части
+Запуск: [LANGUAGE=en] .venv/bin/python benchmark.py [dev|test] - с ошибками этой части
 """
 import json
 import random
@@ -21,11 +22,11 @@ import time
 import zlib
 from collections import defaultdict
 from functools import lru_cache
-from pathlib import Path
 
 import search
 
 SYNTHETIC_DISHES = 400  # блюд на часть синтетического набора
+TYPO_LETTERS = {'ru': 'аеиоклнрст', 'en': 'aeioulnrst'}  # частые буквы - для вставки и замены в опечатках
 
 
 def normal(text: str) -> str:
@@ -37,14 +38,14 @@ def split_of(text: str) -> str:
 
 
 def fits(rule: dict, food: dict) -> bool:
-    ru = normal(food['ru'])
-    return bool(re.search(rule['ru'], ru)
+    name = normal(food['name'])
+    return bool(re.search(rule['name'], name)
                 and re.fullmatch(rule.get('brand', '.*'), food.get('brand') or '')
-                and re.search(rule.get('cook', ''), ' '.join([ru, *(food.get('cooks') or [])])))
+                and re.search(rule.get('cook', ''), ' '.join([name, *(food.get('cooks') or [])])))
 
 
 def manual_cases():
-    with open(Path(__file__).with_name('benchmark.jsonl'), encoding='utf-8') as file:
+    with open(search.DIR / 'benchmark.jsonl', encoding='utf-8') as file:
         for line in file:
             case = json.loads(line)
             rules = case.get('ok') or [case]
@@ -55,22 +56,19 @@ def manual_cases():
 def name_key(text: str) -> frozenset:
     """Название с точностью до формы и порядка слов, без служебных слов, кроме отрицаний
     (независимо от search.name_words): «бутерброд с яйцом» = «бутерброд из яиц», но не «кофе без сахара»."""
-    words = []
-    for word in re.findall(r'\d+(?:[.,]\d+)?|[a-zа-я]+', normal(text)):
-        parse = search.MORPH.parse(word)[0]
-        if word in search.NEGATIONS or parse.tag.POS not in search.FUNCTION_POS:
-            words.append(parse.normal_form.replace('ё', 'е').replace(',', '.'))
-    return frozenset(words)
+    language = search.LANG
+    return frozenset(language.lemma(token) for token in search.tokenize(text)
+                     if token in language.NEGATIONS or not language.is_function_word(token))
 
 
 def dish_keys(food: dict) -> set:
-    """Названия блюда: ru и rus, ru без слов бренда и с ними, ru со словами этапов приготовления."""
-    keys = {name_key(text) for text in [food['ru'], *food.get('rus', [])]}
-    ru = name_key(food['ru'])
+    """Названия блюда: name и names, name без слов бренда и с ними, name со словами этапов приготовления."""
+    keys = {name_key(text) for text in [food['name'], *food.get('names', [])]}
+    name = name_key(food['name'])
     if food.get('brand'):
-        keys |= {ru - name_key(food['brand']), ru | name_key(food['brand'])}
+        keys |= {name - name_key(food['brand']), name | name_key(food['brand'])}
     for cook in food.get('cooks') or []:
-        keys.add(ru | name_key(cook))
+        keys.add(name | name_key(cook))
     return keys
 
 
@@ -84,32 +82,33 @@ def same_name(key: frozenset, brand: str | None = None, cook: str | None = None)
 
 def typo(word: str, rng: random.Random) -> str:
     i = rng.randrange(1, len(word) - 1)
-    return word[:i] + rng.choice([word[i + 1:], rng.choice('аеиоклнрст') + word[i + 1:], word[i + 1] + word[i] + word[i + 2:]])
+    letter = rng.choice(TYPO_LETTERS[search.LANGUAGE])
+    return word[:i] + rng.choice([word[i + 1:], letter + word[i + 1:], word[i + 1] + word[i] + word[i + 2:]])
 
 
 def synthetic_cases(split: str):
     """Запросы из случайных коротких (до 4 слов) названий каталога этой части."""
     foods = search.load_foods()[0]
     brand_phrases, cook_phrases = defaultdict(list), defaultdict(list)
-    for phrase, brand in search.BRANDS.items():
+    for phrase, brand in search.read_table('brands').items():  # фразы как в файле, а не в начальной форме
         brand_phrases[brand].append(phrase)
-    for phrase, cook in search.COOKS.items():
+    for phrase, cook in search.read_table('cooks').items():
         cook_phrases[cook].append(phrase)
 
-    pool = sorted({food['ru'] for food in foods if len(food['ru'].split()) <= 4 and split_of(food['ru']) == split})
+    pool = sorted({food['name'] for food in foods if len(food['name'].split()) <= 4 and split_of(food['name']) == split})
     rng = random.Random(split)
     chosen = set(rng.sample(pool, SYNTHETIC_DISHES))
     seen = set()
     for food in foods:
-        name = food['ru']
+        name = food['name']
         if name not in chosen or name in seen:
             continue
         seen.add(name)
         words, key = name.split(), name_key(name)
         yield name, 'name', same_name(key)
-        if food.get('rus'):
-            alternative = rng.choice(food['rus'])
-            yield alternative, 'rus', same_name(name_key(alternative))
+        if food.get('names'):
+            alternative = rng.choice(food['names'])
+            yield alternative, 'names', same_name(name_key(alternative))
         long = [i for i, word in enumerate(words) if len(word) >= 5 and word.isalpha()]
         if long:
             i = rng.choice(long)
@@ -152,7 +151,7 @@ def report(title: str, results: list[dict]):
 def describe(food: dict | None) -> str:
     if not food:
         return '-'
-    return f"{food['ru']} | {food.get('brand') or ''} | {', '.join(food.get('cooks') or [])} ({food['confidence']:.2f})"
+    return f"{food['name']} | {food.get('brand') or ''} | {', '.join(food.get('cooks') or [])} ({food['confidence']:.2f})"
 
 
 def failures(results: list[dict]):

@@ -1,18 +1,27 @@
-"""Собрать архив облачной функции function.zip: код, таблицы и готовые блюда с индексом (search.CATALOG),
-чтобы функция загружала индекс из файла (~0.2 с), а не собирала его из foods.jsonl при запуске (~2 с).
-Запуск перед каждым деплоем: .venv/bin/python build.py"""
+"""Собрать архив облачной функции {язык}/function.zip: код, правила и таблицы языка и готовые блюда с индексом
+(search.CATALOG), чтобы функция загружала индекс из файла (~0.2 с), а не собирала его при запуске (~2 с).
+У функции в облаке должна быть переменная окружения LANGUAGE с тем же языком.
+Запуск перед каждым деплоем: .venv/bin/python build.py ru|en"""
+import os
 import pickle
+import sys
 import zipfile
-from pathlib import Path
 
-import search
+if len(sys.argv) != 2 or sys.argv[1] not in ('ru', 'en'):
+    sys.exit(__doc__.splitlines()[-1])
+os.environ['LANGUAGE'] = sys.argv[1]  # язык выбирается при импорте search
 
-ROOT = Path(__file__).parent
-FILES = ['index.py', 'search.py', 'brands.json', 'cooks.json', 'requirements.txt']
+import search  # noqa: E402
 
-with zipfile.ZipFile(ROOT / 'function.zip', 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+LANGUAGE = search.LANGUAGE
+FILES = ['index.py', 'search.py', 'requirements.txt', f'{LANGUAGE}/__init__.py', f'{LANGUAGE}/brands.json',
+         f'{LANGUAGE}/cooks.json']
+ARCHIVE = search.DIR / 'function.zip'
+
+with zipfile.ZipFile(ARCHIVE, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
     for name in FILES:
-        archive.write(ROOT / name, name)
-    archive.writestr(search.CATALOG.name, pickle.dumps(search.build_catalog(search.read_foods()),protocol=pickle.HIGHEST_PROTOCOL))
+        archive.write(search.ROOT / name, name)
+    archive.writestr(search.CATALOG.relative_to(search.ROOT).as_posix(), pickle.dumps(search.build_catalog(search.read_foods()),
+                                                       protocol=pickle.HIGHEST_PROTOCOL))
 
-print(f"function.zip: {(ROOT / 'function.zip').stat().st_size / 2 ** 20:.1f} МБ")
+print(f'{ARCHIVE.name}: {ARCHIVE.stat().st_size / 2 ** 20:.1f} МБ')

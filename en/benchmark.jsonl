@@ -1,0 +1,213 @@
+{"query": "apple", "tag": "basic", "name": "^(fresh |raw )?apples?($|, (raw|fresh|with skin)| (green|red|gala|fuji|golden|granny))"}
+{"query": "banana", "tag": "basic", "name": "^bananas?$"}
+{"query": "milk", "tag": "basic", "name": "^(whole |cow'?s )?milk($| \\d)"}
+{"query": "bread", "tag": "basic", "name": "^(white |wheat )?bread$"}
+{"query": "rice", "tag": "basic", "name": "^(white )?rice$"}
+{"query": "chicken breast", "tag": "basic", "name": "^chicken breasts?$"}
+{"query": "egg", "tag": "basic", "name": "^(chicken )?eggs?$"}
+{"query": "oatmeal", "tag": "basic", "name": "^(oatmeal|oat porridge|oatmeal porridge|oat flakes|rolled oats)$"}
+{"query": "yogurt", "tag": "basic", "name": "^(plain |natural )?yogh?urt$"}
+{"query": "cheese", "tag": "basic", "name": "^(hard )?cheese$"}
+{"query": "butter", "tag": "basic", "name": "^butter( \\d|$)"}
+{"query": "salmon", "tag": "basic", "name": "^(atlantic )?salmon$"}
+{"query": "beef", "tag": "basic", "name": "^beef$"}
+{"query": "pork", "tag": "basic", "name": "^pork$"}
+{"query": "potato", "tag": "basic", "name": "^potato(es)?$"}
+{"query": "tomato", "tag": "basic", "name": "^tomato(es)?$"}
+{"query": "cucumber", "tag": "basic", "name": "^cucumbers?$"}
+{"query": "carrot", "tag": "basic", "name": "^carrots?$"}
+{"query": "broccoli", "tag": "basic", "name": "^broccoli$"}
+{"query": "coffee", "tag": "basic", "name": "^(black )?coffee$"}
+{"query": "tea", "tag": "basic", "name": "^(black )?tea($|, brewed)"}
+{"query": "orange juice", "tag": "basic", "name": "^orange juice$"}
+{"query": "water", "tag": "basic", "name": "^(drinking |still )?water($|, still)"}
+{"query": "buckwheat", "tag": "basic", "name": "^buckwheat($| porridge| groats)"}
+{"query": "avocado", "tag": "basic", "name": "^avocados?$"}
+{"query": "honey", "tag": "basic", "name": "^(natural )?honey$"}
+{"query": "sugar", "tag": "basic", "name": "^(white |granulated )?sugar($|, granulated)"}
+{"query": "almonds", "tag": "basic", "name": "^almonds?$"}
+{"query": "peanut butter", "tag": "basic", "name": "^peanut butter$"}
+{"query": "ice cream", "tag": "basic", "name": "^ice cream($|, vanilla)"}
+{"query": "dark chocolate", "tag": "basic", "name": "^dark chocolate$"}
+{"query": "green peas", "tag": "basic", "name": "^green peas$"}
+{"query": "orange", "tag": "basic", "name": "^oranges?$"}
+{"query": "strawberry", "tag": "basic", "name": "^strawberr(y|ies)$"}
+{"query": "cottage cheese", "tag": "basic", "name": "^cottage cheese$"}
+{"query": "sour cream", "tag": "basic", "name": "^sour cream$"}
+{"query": "kefir", "tag": "basic", "name": "^kefir$"}
+{"query": "pasta", "tag": "basic", "name": "^pasta$"}
+{"query": "onion", "tag": "basic", "name": "^onions?$"}
+{"query": "garlic", "tag": "basic", "name": "^garlic$"}
+{"query": "watermelon", "tag": "basic", "name": "^watermelon$"}
+{"query": "grapes", "tag": "basic", "name": "^grapes?$"}
+{"query": "shrimp", "tag": "basic", "name": "^shrimps?$"}
+{"query": "turkey breast", "tag": "basic", "name": "^turkey breast$"}
+{"query": "olive oil", "tag": "basic", "name": "^olive oil$"}
+{"query": "mayonnaise", "tag": "basic", "name": "^mayonnaise$"}
+{"query": "ketchup", "tag": "basic", "name": "^ketchup$"}
+{"query": "walnuts", "tag": "basic", "name": "^walnuts?$"}
+{"query": "pear", "tag": "basic", "name": "^pears?$"}
+{"query": "lemon", "tag": "basic", "name": "^lemons?$"}
+{"query": "caesar salad", "tag": "dish", "name": "^caesar salad$"}
+{"query": "spaghetti bolognese", "tag": "dish", "name": "bolognese"}
+{"query": "borscht", "tag": "dish", "name": "^(classic |ukrainian )?borscht$"}
+{"query": "pancakes", "tag": "dish", "name": "^(pancakes|blini)$"}
+{"query": "omelette", "tag": "dish", "name": "^(plain )?omelet(te)?$"}
+{"query": "scrambled eggs", "tag": "dish", "name": "^scrambled eggs$"}
+{"query": "french fries", "tag": "dish", "name": "^french fries$"}
+{"query": "hamburger", "tag": "dish", "name": "^hamburger$"}
+{"query": "cheeseburger", "tag": "dish", "name": "^cheeseburger$"}
+{"query": "lasagna", "tag": "dish", "name": "^lasagna( bolognese)?$"}
+{"query": "chicken soup", "tag": "dish", "name": "^chicken soup$"}
+{"query": "mashed potatoes", "tag": "dish", "name": "^mashed potato(es)?$"}
+{"query": "pelmeni", "tag": "dish", "name": "^pelmeni$"}
+{"query": "syrniki", "tag": "dish", "name": "^syrniki$"}
+{"query": "hot dog", "tag": "dish", "name": "^hot dog$"}
+{"query": "greek salad", "tag": "dish", "name": "^greek salad$"}
+{"query": "olivier salad", "tag": "dish", "name": "olivier"}
+{"query": "plov", "tag": "dish", "name": "^(plov|pilaf)"}
+{"query": "chicken nuggets", "tag": "dish", "name": "^(chicken )?nuggets$"}
+{"query": "beef stroganoff", "tag": "dish", "name": "stroganoff"}
+{"query": "cheesecake", "tag": "dish", "name": "^cheesecake$"}
+{"query": "apple pie", "tag": "dish", "name": "^apple pie$"}
+{"query": "fried eggs", "tag": "dish", "name": "^(fried eggs?|(chicken )?eggs?)$", "cook": "fri"}
+{"query": "vinegret salad", "tag": "dish", "name": "vinegret"}
+{"query": "shawarma", "tag": "dish", "name": "^(homestyle |chicken )?shawarma$"}
+{"query": "tomato soup", "tag": "dish", "name": "^tomato soup$"}
+{"query": "chicken curry", "tag": "dish", "name": "curry", "cook": "chicken"}
+{"query": "fried chicken", "tag": "cook", "name": "^chicken($| breasts?| thighs?| legs?| wings| drumsticks?)", "cook": "fri"}
+{"query": "boiled eggs", "tag": "cook", "name": "^(chicken )?eggs?$|^boiled eggs?$", "cook": "boil"}
+{"query": "grilled salmon", "tag": "cook", "name": "^(grilled )?salmon$", "cook": "grill"}
+{"query": "baked potato", "tag": "cook", "name": "^(baked )?potato(es)?$", "cook": "bak"}
+{"query": "steamed broccoli", "tag": "cook", "name": "^broccoli$", "cook": "steam"}
+{"query": "smoked salmon", "tag": "cook", "name": "^(smoked )?salmon$", "cook": "smok"}
+{"query": "canned tuna", "tag": "cook", "name": "^tuna$", "cook": "can"}
+{"query": "dried apricots", "tag": "cook", "name": "^(dried )?apricots?$", "cook": "dri"}
+{"query": "frozen peas", "tag": "cook", "name": "^(green )?peas$", "cook": "froz"}
+{"query": "oatmeal with water", "tag": "cook", "name": "^(oatmeal|oat porridge|oatmeal porridge)", "cook": "water"}
+{"query": "buckwheat with water", "tag": "cook", "name": "^buckwheat($| porridge)", "cook": "water"}
+{"query": "boiled rice", "tag": "cook", "name": "^(white )?rice$", "cook": "boil|water"}
+{"query": "raw carrots", "tag": "cook", "name": "^carrots?$", "cook": "raw"}
+{"query": "pickled cucumbers", "tag": "cook", "name": "^(pickled )?cucumbers?$", "cook": "pickl"}
+{"query": "stewed cabbage", "tag": "cook", "name": "^(stewed )?cabbage$", "cook": "stew"}
+{"query": "roasted almonds", "tag": "cook", "name": "^almonds?$", "cook": "roast|fri"}
+{"query": "grilled chicken breast", "tag": "cook", "name": "^chicken breasts?$", "cook": "grill"}
+{"query": "boiled chicken breast", "tag": "cook", "name": "^chicken breasts?$", "cook": "boil"}
+{"query": "fried potatoes", "tag": "cook", "name": "^(fried )?potato(es)?$", "cook": "fri"}
+{"query": "baked apple", "tag": "cook", "name": "^(baked )?apples?$", "cook": "bak"}
+{"query": "steamed rice", "tag": "cook", "name": "^(white )?rice$", "cook": "steam"}
+{"query": "big mac", "tag": "brand", "name": "^big mac$", "brand": "mcdonald's"}
+{"query": "mcdonalds fries", "tag": "brand", "name": "^french fries$", "brand": "mcdonald's"}
+{"query": "kfc wings", "tag": "brand", "name": "wings", "brand": "kfc"}
+{"query": "lays chips", "tag": "brand", "name": "chips", "brand": "lays"}
+{"query": "coca cola", "tag": "brand", "name": "^coca-cola$"}
+{"query": "pepsi", "tag": "brand", "name": "^pepsi$"}
+{"query": "snickers", "tag": "brand", "name": "snickers"}
+{"query": "danone yogurt", "tag": "brand", "name": "yogh?urt", "brand": "danone"}
+{"query": "whopper", "tag": "brand", "name": "^whopper( sandwich)?$"}
+{"query": "pringles", "tag": "brand", "name": ".", "brand": "pringles"}
+{"query": "oreo", "tag": "brand", "name": "oreo"}
+{"query": "red bull", "tag": "brand", "name": "energy drink|red bull", "brand": "red bull"}
+{"query": "mcflurry", "tag": "brand", "name": "mcflurry"}
+{"query": "chicken mcnuggets", "tag": "brand", "name": "mcnuggets"}
+{"query": "chobani greek yogurt", "tag": "brand", "name": "greek yogh?urt", "brand": "chobani"}
+{"query": "milka chocolate", "tag": "brand", "name": "chocolate", "brand": "milka"}
+{"query": "alpen gold chocolate", "tag": "brand", "name": "chocolate", "brand": "alpen gold"}
+{"query": "heinz ketchup", "tag": "brand", "name": "ketchup", "brand": "heinz"}
+{"query": "kfc chicken", "tag": "brand", "name": "chicken", "brand": "kfc"}
+{"query": "burger king fries", "tag": "brand", "name": "^french fries$", "brand": "burger king"}
+{"query": "milk 2.5%", "tag": "number", "name": "^milk 2.5%$"}
+{"query": "milk 3.2%", "tag": "number", "name": "^milk 3.2%$"}
+{"query": "milk 1%", "tag": "number", "name": "^milk 1%$"}
+{"query": "cottage cheese 5%", "tag": "number", "name": "^cottage cheese 5%$"}
+{"query": "cottage cheese 9%", "tag": "number", "name": "^cottage cheese 9%$"}
+{"query": "sour cream 20%", "tag": "number", "name": "^sour cream 20%$"}
+{"query": "sour cream 15%", "tag": "number", "name": "^sour cream 15%$"}
+{"query": "kefir 1%", "tag": "number", "name": "^kefir 1%$"}
+{"query": "kefir 2.5%", "tag": "number", "name": "^kefir 2.5%$"}
+{"query": "butter 82.5%", "tag": "number", "name": "^butter 82.5%"}
+{"query": "pizza 4 cheeses", "tag": "number", "name": "4 cheeses|four cheese"}
+{"query": "yogurt 2.5%", "tag": "number", "name": "^yogh?urt 2.5%"}
+{"query": "bananna", "tag": "typo", "name": "^bananas?$"}
+{"query": "brocoli", "tag": "typo", "name": "^broccoli$"}
+{"query": "chiken breast", "tag": "typo", "name": "^chicken breasts?$"}
+{"query": "yoghurt", "tag": "typo", "name": "^(plain |natural )?yogh?urt$"}
+{"query": "spagetti", "tag": "typo", "name": "^spaghetti$"}
+{"query": "avacado", "tag": "typo", "name": "^avocados?$"}
+{"query": "tomatoe", "tag": "typo", "name": "^tomato(es)?$"}
+{"query": "cofee", "tag": "typo", "name": "^(black )?coffee$"}
+{"query": "omlette", "tag": "typo", "name": "^(plain )?omelet(te)?$"}
+{"query": "strawbery", "tag": "typo", "name": "^strawberr(y|ies)$"}
+{"query": "blueberies", "tag": "typo", "name": "^blueberr(y|ies)$"}
+{"query": "cesar salad", "tag": "typo", "name": "^caesar salad$"}
+{"query": "mashed potatos", "tag": "typo", "name": "^mashed potato(es)?$"}
+{"query": "cheesburger", "tag": "typo", "name": "^cheeseburger$"}
+{"query": "lazagna", "tag": "typo", "name": "^lasagna( bolognese)?$"}
+{"query": "buckweat", "tag": "typo", "name": "^buckwheat($| porridge| groats)"}
+{"query": "cucmber", "tag": "typo", "name": "^cucumbers?$"}
+{"query": "oatmel", "tag": "typo", "name": "^(oatmeal|oat porridge|oatmeal porridge|oat flakes|rolled oats)$"}
+{"query": "samon", "tag": "typo", "name": "^(atlantic )?salmon$"}
+{"query": "letuce", "tag": "typo", "name": "^(green )?lettuce$"}
+{"query": "fries", "tag": "colloquial", "name": "^french fries$"}
+{"query": "coke", "tag": "colloquial", "name": "^coca-cola$"}
+{"query": "mac and cheese", "tag": "colloquial", "name": "macaroni and cheese|mac and cheese|macaroni with cheese|pasta with cheese"}
+{"query": "latte", "tag": "colloquial", "name": "^(coffee )?latte( coffee)?$"}
+{"query": "cappuccino", "tag": "colloquial", "name": "^cappuccino$"}
+{"query": "decaf coffee", "tag": "colloquial", "name": "decaf"}
+{"query": "hot chocolate", "tag": "colloquial", "name": "^hot chocolate$"}
+{"query": "burger", "tag": "colloquial", "name": "^(hamburger|burger|cheeseburger)$"}
+{"query": "chocolate chip cookies", "tag": "colloquial", "name": "^(cookies, chocolate chip$|chocolate chip cookies?$)"}
+{"query": "porridge", "tag": "colloquial", "name": "^(oatmeal|oat porridge|oatmeal porridge|porridge)$"}
+{"query": "chicken noodle soup", "tag": "colloquial", "name": "chicken (noodle soup|soup with noodles)"}
+{"query": "eggs", "tag": "plural", "name": "^(chicken )?eggs?$"}
+{"query": "apples", "tag": "plural", "name": "^(fresh |raw )?apples?($|, (raw|fresh|with skin)| (green|red|gala|fuji|golden|granny))"}
+{"query": "potatoes", "tag": "plural", "name": "^potato(es)?$"}
+{"query": "strawberries", "tag": "plural", "name": "^strawberr(y|ies)$"}
+{"query": "cookies", "tag": "plural", "name": "^cookies?$"}
+{"query": "sausages", "tag": "plural", "name": "^sausages?$"}
+{"query": "mushrooms", "tag": "plural", "name": "^mushrooms?$"}
+{"query": "cherries", "tag": "plural", "name": "^(sweet )?cherr(y|ies)$"}
+{"query": "tomatoes", "tag": "plural", "name": "^tomato(es)?$"}
+{"query": "blueberries", "tag": "plural", "name": "^blueberr(y|ies)$"}
+{"query": "coffee without sugar", "tag": "negation", "name": "^(black )?coffee($| without sugar)"}
+{"query": "fat free milk", "tag": "negation", "name": "^((skim|skimmed|nonfat|fat-free) milk|milk(,| ) ?(nonfat|fat-free|skim|0(\\.\\d)?%))"}
+{"query": "non-fat yogurt", "tag": "negation", "name": "(nonfat|non-fat|fat-free) yogh?urt|yogh?urt(,| ) ?(nonfat|fat-free|0(\\.\\d)?%)"}
+{"query": "lactose free milk", "tag": "negation", "name": "lactose-free milk|milk, lactose-free"}
+{"query": "gluten free bread", "tag": "negation", "name": "gluten-free bread|bread, gluten-free"}
+{"query": "tea without sugar", "tag": "negation", "name": "^(black )?tea($|, brewed| without sugar)"}
+{"query": "fat-free cottage cheese", "tag": "negation", "name": "cottage cheese( 0%|, fat-free| 0.1%|, 0% fat)|fat-free cottage cheese"}
+{"query": "caesar salad without dressing", "tag": "negation", "name": "^caesar salad", "cook": "without dressing"}
+{"query": "chicken breast, grilled", "tag": "order", "name": "^chicken breasts?$", "cook": "grill"}
+{"query": "salmon, smoked", "tag": "order", "name": "^(smoked )?salmon$", "cook": "smok"}
+{"query": "eggs, scrambled", "tag": "order", "name": "^scrambled eggs$"}
+{"query": "potatoes, mashed", "tag": "order", "name": "^mashed potato(es)?$"}
+{"query": "salad caesar", "tag": "order", "name": "^caesar salad$"}
+{"query": "cheese cottage 5%", "tag": "order", "name": "^cottage cheese 5%$"}
+{"query": "a cup of coffee", "tag": "serving", "name": "^(black )?coffee$"}
+{"query": "glass of milk", "tag": "serving", "name": "^(whole |cow'?s )?milk($| \\d)"}
+{"query": "slice of bread", "tag": "serving", "name": "^(white |wheat )?bread$"}
+{"query": "bowl of rice", "tag": "serving", "name": "^(white )?rice$"}
+{"query": "piece of cake", "tag": "serving", "name": "^(sponge )?cake$"}
+{"query": "2 slices of pizza", "tag": "serving", "name": "^pizza$|^pizza, cheese"}
+{"query": "handful of almonds", "tag": "serving", "name": "^almonds?$"}
+{"query": "can of coke", "tag": "serving", "name": "^coca-cola$"}
+{"query": "bowl of borscht", "tag": "serving", "name": "^(classic |ukrainian )?borscht$"}
+{"query": "a cup of tea", "tag": "serving", "name": "^(black )?tea($|, brewed)"}
+{"query": "kvass", "tag": "russian", "name": "^(bread )?kvass$"}
+{"query": "blini", "tag": "russian", "name": "^(plain )?blini$"}
+{"query": "okroshka", "tag": "russian", "name": "^okroshka"}
+{"query": "solyanka", "tag": "russian", "name": "^solyanka"}
+{"query": "vareniki", "tag": "russian", "name": "^vareniki"}
+{"query": "shchi", "tag": "russian", "name": "^shchi"}
+{"query": "buckwheat porridge", "tag": "russian", "name": "^buckwheat($| porridge)"}
+{"query": "ryazhenka", "tag": "russian", "name": "^ryazhenka"}
+{"query": "courgette", "tag": "synonym", "name": "^(zucchini|courgettes?)$"}
+{"query": "aubergine", "tag": "synonym", "name": "^(eggplants?|aubergines?)$"}
+{"query": "cilantro", "tag": "synonym", "name": "^(cilantro|coriander( leaves)?)$"}
+{"query": "scallions", "tag": "synonym", "name": "^(green onions?|scallions?|spring onions?)$"}
+{"query": "minced beef", "tag": "synonym", "name": "^(ground|minced) beef$"}
+{"query": "crisps", "tag": "synonym", "name": "^(potato )?(chips|crisps)$"}
+{"query": "prawns", "tag": "synonym", "name": "^(shrimps?|prawns?)$"}
+{"query": "soda", "tag": "synonym", "name": "soda|carbonated"}
+{"query": "garbanzo beans", "tag": "synonym", "name": "^(chickpeas?|garbanzo beans?)( \\(garbanzo beans\\))?$"}
+{"query": "bell pepper", "tag": "synonym", "name": "^(bell|sweet) peppers?$"}

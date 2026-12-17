@@ -2,6 +2,7 @@ import json
 import unittest
 
 import index
+import search
 
 
 class HandlerTest(unittest.TestCase):
@@ -12,8 +13,9 @@ class HandlerTest(unittest.TestCase):
         return json.loads(result['body'])
 
     def test_returns_best_food_with_confidence_without_service_fields(self):
-        food = self.call({'query': 'чипсы лейс'})
+        food = self.call({'query': {'ru': 'чипсы лейс', 'en': 'lays chips'}[search.LANGUAGE]})
         self.assertEqual(food['brand'], 'lays')
+        self.assertIn('name', food)
         self.assertEqual(food['confidence'], 1.0)
         self.assertIn('nutrients', food)
         self.assertNotIn('matched', food)

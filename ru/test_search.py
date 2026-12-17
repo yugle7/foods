@@ -8,6 +8,11 @@ from unittest import mock
 
 import search
 
+if search.LANGUAGE != 'ru':
+    raise unittest.SkipTest('тесты русской сборки (LANGUAGE=ru)')
+
+import ru
+
 
 class NormalizeTest(unittest.TestCase):
     def test_extra_chars_are_deleted_not_replaced_by_space(self):
@@ -118,23 +123,23 @@ class FindCooksTest(unittest.TestCase):
 class CooksFileTest(unittest.TestCase):
     def test_every_cook_is_a_catalog_cook(self):
         catalog = set()
-        with open(Path(__file__).with_name("foods.jsonl"), encoding="utf-8") as file:
+        with open(search.FOODS, encoding="utf-8") as file:
             for line in file:
                 catalog.update(json.loads(line).get("cooks", []))
         self.assertEqual(set(search.COOKS.values()) - catalog, set())
 
     def test_catalog_cooks_are_lists_of_single_stages(self):
-        with open(Path(__file__).with_name("foods.jsonl"), encoding="utf-8") as file:
+        with open(search.FOODS, encoding="utf-8") as file:
             for line in file:
                 food = json.loads(line)
                 self.assertNotIn("cook", food)
                 cooks = food.get("cooks", ["этап"])
                 self.assertIsInstance(cooks, list)
-                self.assertTrue(cooks, food["ru"])
+                self.assertTrue(cooks, food["name"])
                 for stage in cooks:
-                    self.assertTrue(isinstance(stage, str) and stage, food["ru"])
-                    self.assertNotIn(",", stage, food["ru"])
-                    self.assertNotIn(" и ", stage, food["ru"])
+                    self.assertTrue(isinstance(stage, str) and stage, food["name"])
+                    self.assertNotIn(",", stage, food["name"])
+                    self.assertNotIn(" и ", stage, food["name"])
 
     def test_one_cook_per_phrase(self):
         self.assertTrue(all(isinstance(cook, str) and cook for cook in search.COOKS.values()))
@@ -143,12 +148,12 @@ class CooksFileTest(unittest.TestCase):
         self.assertEqual(search.COOKS["на гриль"], "жареное на гриле")
         self.assertEqual(search.COOKS["на пара"], "на пару")
 
-    def test_phrase_words_are_tokens_in_normal_form(self):
-        # «на гриле», «тушёный», «варено-копченый» в ключе никогда не найдутся: нужно «на гриль», «тушеный», «варить копченый»
+    def test_phrases_of_file_in_any_form_become_tokens_in_normal_form(self):
+        self.assertEqual(search.COOKS["горячий копчение"], "горячего копчения")  # в файле и «горячее копчение»
         for phrase in search.COOKS:
             self.assertEqual(" ".join(search.tokenize(phrase)), phrase)
             for word in phrase.split():
-                normal_forms = {parse.normal_form.replace("ё", "е") for parse in search.MORPH.parse(word)}
+                normal_forms = {parse.normal_form.replace("ё", "е") for parse in ru.MORPH.parse(word)}
                 self.assertIn(word, normal_forms, phrase)
 
     def test_real_table_on_real_queries(self):
@@ -237,10 +242,10 @@ class ParseFoodsTest(unittest.TestCase):
             [("гриль", None, None), ("", None, "жарка"), ("", "гриль", None)],
         )
 
-    def test_query_of_only_brand_gives_empty_name_not_skipped_by_subqueries(self):
+    def test_query_of_only_brand_gives_empty_name_and_brand_key(self):
         foods = self.parse("лейс", brands=self.NONE + [({0}, "lays")], names=search.compile_names)
         self.assertIn({"name": "", "brand": "lays", "cook": None, "confidence": 1.0}, foods)
-        self.assertEqual(len(search.generate_subqueries(foods)), 1)  # только название «лейс» без бренда
+        self.assertEqual(search.generate_subqueries(foods), {"лейс": 0.7, "lays": 0.5})
 
 
 class GenerateSubqueriesTest(unittest.TestCase):
@@ -256,6 +261,10 @@ class GenerateSubqueriesTest(unittest.TestCase):
         self.assertEqual(len(search.generate_subqueries([self.food("кола")])), 1)
         self.assertEqual(len(search.generate_subqueries([self.food("кола", cook="жарка", brand="x")])), 4)
 
+    def test_brand_alone_is_a_key_only_without_name(self):
+        self.assertEqual(search.generate_subqueries([self.food("", brand="пепси")]), {"пепси": 0.5})
+        self.assertNotIn("пепси", search.generate_subqueries([self.food("кола", brand="пепси")]))
+
     def test_heaviest_weight_wins_for_same_key(self):
         subqueries = search.generate_subqueries([self.food("кола", confidence=0.4), self.food("кола", confidence=1.0)])
         self.assertEqual(list(subqueries.values()), [0.7])
@@ -263,10 +272,10 @@ class GenerateSubqueriesTest(unittest.TestCase):
 
 class RetrieveCandidatesTest(unittest.TestCase):
     FOODS = [
-        {"ru": "куриная грудка", "cooks": ["жареное"]},
-        {"ru": "куриная грудка без кожи"},
-        {"ru": "чипсы", "brand": "lays", "cooks": ["жареное", "соленое"]},
-        {"ru": "cannelloni", "rus": ["каннеллони"]},
+        {"name": "куриная грудка", "cooks": ["жареное"]},
+        {"name": "куриная грудка без кожи"},
+        {"name": "чипсы", "brand": "lays", "cooks": ["жареное", "соленое"]},
+        {"name": "cannelloni", "names": ["каннеллони"]},
     ]
 
     def retrieve(self, query, foods=None):
@@ -274,7 +283,7 @@ class RetrieveCandidatesTest(unittest.TestCase):
             return search.retrieve_candidates(search.generate_subqueries(search.parse_foods(query)))
 
     def best(self, query):
-        return {candidate["ru"]: candidate["matched"] for candidate in self.retrieve(query)}
+        return {candidate["name"]: candidate["matched"] for candidate in self.retrieve(query)}
 
     @staticmethod
     def share_weight(share):
@@ -288,21 +297,25 @@ class RetrieveCandidatesTest(unittest.TestCase):
 
     def test_matched_is_best_subquery_weight_times_key_weight_at_food(self):
         # у «куриная грудка без кожи» совпали "грудка куриный" (0.7 и 2/3 слов) и "грудка" (0.35 и 1/3) - берется лучший
-        candidates = {candidate["ru"]: candidate for candidate in self.retrieve("куриная грудка")}
+        candidates = {candidate["name"]: candidate for candidate in self.retrieve("куриная грудка")}
         self.assertAlmostEqual(candidates["куриная грудка без кожи"]["matched"], 0.7 * self.share_weight(2 / 3))
 
     def test_long_name_is_found_by_one_rare_word(self):
-        foods = [{"ru": "лапша доширак со вкусом курицы со специями"}]
+        foods = [{"name": "лапша доширак со вкусом курицы со специями"}]
         # слова названия: лапша, доширак, вкус, курица, специя
         self.assertAlmostEqual(self.retrieve("доширак", foods)[0]["matched"], 0.7 * self.share_weight(1 / 5))
 
     def test_food_without_cooks_is_found_by_name_and_brand(self):
-        candidates = self.retrieve("чипсы лейс", [{"ru": "чипсы", "brand": "lays"}])
+        candidates = self.retrieve("чипсы лейс", [{"name": "чипсы", "brand": "lays"}])
         self.assertAlmostEqual(candidates[0]["matched"], 0.9)
+
+    def test_query_of_only_brand_finds_its_dishes_with_any_name(self):
+        candidates = self.retrieve("лейс", [{"name": "чипсы", "brand": "lays"}, {"name": "чипсы"}])
+        self.assertEqual([(candidate["name"], candidate["matched"]) for candidate in candidates], [("чипсы", 0.5)])
 
     def test_build_index_does_not_change_foods(self):
         search.build_index(self.FOODS)
-        self.assertEqual(self.FOODS[3], {"ru": "cannelloni", "rus": ["каннеллони"]})
+        self.assertEqual(self.FOODS[3], {"name": "cannelloni", "names": ["каннеллони"]})
 
     def test_cook_and_brand_of_food_are_in_keys(self):
         self.assertAlmostEqual(self.best("жареная куриная грудка")["куриная грудка"], 0.8)
@@ -311,7 +324,7 @@ class RetrieveCandidatesTest(unittest.TestCase):
     def test_every_cook_of_list_is_indexed(self):
         self.assertAlmostEqual(self.best("соленые чипсы lays")["чипсы"], 1.0)
 
-    def test_rus_are_indexed(self):
+    def test_names_are_indexed(self):
         self.assertEqual(self.best("каннеллони"), {"cannelloni": 0.7})
 
     def test_no_match_gives_empty_list(self):
@@ -319,23 +332,23 @@ class RetrieveCandidatesTest(unittest.TestCase):
 
     def test_candidates_are_copies_of_foods(self):
         candidates = self.retrieve("куриная грудка")
-        self.assertEqual({candidate["ru"] for candidate in candidates}, {"куриная грудка", "куриная грудка без кожи"})
+        self.assertEqual({candidate["name"] for candidate in candidates}, {"куриная грудка", "куриная грудка без кожи"})
         candidates[0]["confidence"] = 1.0
-        self.assertEqual(self.FOODS[0], {"ru": "куриная грудка", "cooks": ["жареное"]})
+        self.assertEqual(self.FOODS[0], {"name": "куриная грудка", "cooks": ["жареное"]})
 
     def test_only_best_by_matched_pass_with_all_ties(self):
-        foods = [{"ru": name} for name in "абвгд"]
+        foods = [{"name": name} for name in "абвгд"]
         index = {1: [(4, 1.0), (0, 0.5), (1, 1.0), (2, 0.2), (3, 0.5)]}
         with mock.patch.object(search, "load_foods", return_value=(foods, index, {})), \
                 mock.patch.object(search, "CANDIDATES_MAX", 3):
             candidates = search.retrieve_candidates({1: 1.0})
         # 3 лучших: д, б (1.0) и а или г (0.5) - проходят оба с 0.5, но не в (0.2)
-        self.assertEqual({candidate["ru"] for candidate in candidates}, {"а", "б", "г", "д"})
+        self.assertEqual({candidate["name"] for candidate in candidates}, {"а", "б", "г", "д"})
 
 
 class LoadFoodsTest(unittest.TestCase):
     def test_ready_catalog_file_is_used_instead_of_building(self):
-        catalog = search.build_catalog([{"ru": "чипсы"}])
+        catalog = search.build_catalog([{"name": "чипсы"}])
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "catalog.pickle"
             path.write_bytes(pickle.dumps(catalog))
@@ -345,12 +358,12 @@ class LoadFoodsTest(unittest.TestCase):
 
     def test_without_catalog_file_it_is_built(self):
         with mock.patch.object(search, "CATALOG", Path("/nonexistent/catalog.pickle")), \
-                mock.patch.object(search, "read_foods", return_value=[{"ru": "чипсы"}]):
+                mock.patch.object(search, "read_foods", return_value=[{"name": "чипсы"}]):
             foods, index, vocabulary = search.load_foods.__wrapped__()
-        self.assertEqual((foods, index["чипсы"], vocabulary), ([{"ru": "чипсы"}], [(0, 1.0)], {"ч": ["чипсы"]}))
+        self.assertEqual((foods, index["чипсы"], vocabulary), ([{"name": "чипсы"}], [(0, 1.0)], {"ч": ["чипсы"]}))
 
     def test_vocabulary_has_words_as_written_and_lemmas_frequent_first(self):
-        vocabulary = search.build_vocabulary([{"ru": "бутерброд с рыбой"}, {"ru": "рыба", "rus": ["рыбка"]}])
+        vocabulary = search.build_vocabulary([{"name": "бутерброд с рыбой"}, {"name": "рыба", "names": ["рыбка"]}])
         self.assertEqual(vocabulary["р"], ["рыба", "рыбка", "рыбой"])  # рыба: 3 раза, рыбка: 2 (слово и форма), рыбой: 1
 
 
@@ -379,7 +392,7 @@ class RealCatalogTest(unittest.TestCase):
         self.assertIn("сварено на воде", search.search("гречка на воде")["cooks"])
         self.assertEqual(search.search("чипсы лейс")["brand"], "lays")
         self.assertEqual(search.search("кока кола")["brand"], "coca-cola")
-        self.assertIn("3.2%", search.search("молоко 3.2%")["ru"])
+        self.assertIn("3.2%", search.search("молоко 3.2%")["name"])
         self.assertIsNone(search.search("xyzzy"))
         self.assertIsNone(search.search(""))
 
@@ -397,66 +410,78 @@ class GetConfidenceTest(unittest.TestCase):
         return search.get_confidence(search.parse_foods(query), {**self.FULL, **dish})
 
     def test_same_name_in_any_order_and_form_gives_1(self):
-        self.assertEqual(self.confidence("куриная грудка", ru="грудки куриные"), 1.0)
-        self.assertEqual(self.confidence("банан", ru="молоко"), 0.0)
+        self.assertEqual(self.confidence("куриная грудка", name="грудки куриные"), 1.0)
+        self.assertEqual(self.confidence("банан", name="молоко"), 0.0)
 
     def test_missing_query_word_is_worse_than_extra_dish_word(self):
-        extra = self.confidence("куриная грудка", ru="куриная грудка без кожи")
-        missing = self.confidence("куриная грудка", ru="грудка")
+        extra = self.confidence("куриная грудка", name="куриная грудка без кожи")
+        missing = self.confidence("куриная грудка", name="грудка")
         self.assertGreater(1.0, extra)
         self.assertGreater(extra, missing)
 
-    def test_rus_counts_slightly_less_than_ru(self):
-        self.assertEqual(self.confidence("каннеллони", ru="cannelloni", rus=["каннеллони"]), search.ALTERNATIVE_NAME)
-        self.assertEqual(self.confidence("каннеллони", ru="каннеллони", rus=["cannelloni"]), 1.0)
+    def test_names_count_slightly_less_than_name(self):
+        self.assertEqual(self.confidence("каннеллони", name="cannelloni", names=["каннеллони"]), search.ALTERNATIVE_NAME)
+        self.assertEqual(self.confidence("каннеллони", name="каннеллони", names=["cannelloni"]), 1.0)
 
     def test_latin_word_of_dish_is_compared_with_cyrillic_after_transliteration(self):
         self.assertEqual(search.word_similarity("киндер", "kinder"), 1.0)
-        self.assertEqual(self.confidence("кола зеро", ru="кола zero"), 1.0)
+        self.assertEqual(self.confidence("кола зеро", name="кола zero"), 1.0)
 
     def test_requested_brand_then_no_brand_then_other_brand(self):
-        same = self.confidence("чипсы лейс", ru="чипсы", brand="lays")
-        none = self.confidence("чипсы лейс", ru="чипсы")
-        other = self.confidence("чипсы лейс", ru="чипсы", brand="pringles")
+        same = self.confidence("чипсы лейс", name="чипсы", brand="lays")
+        none = self.confidence("чипсы лейс", name="чипсы")
+        other = self.confidence("чипсы лейс", name="чипсы", brand="pringles")
         self.assertEqual(same, 1.0)
         self.assertGreater(none, other)
         self.assertGreater(same, none)
 
     def test_without_brand_in_query_generic_dish_wins(self):
-        self.assertGreater(self.confidence("чипсы", ru="чипсы"), self.confidence("чипсы", ru="чипсы", brand="lays"))
+        self.assertGreater(self.confidence("чипсы", name="чипсы"), self.confidence("чипсы", name="чипсы", brand="lays"))
+
+    def test_query_of_only_brand_is_like_any_dish_of_brand_by_half(self):
+        self.assertEqual(self.confidence("лейс", name="чипсы", brand="lays"), search.EMPTY_NAME)
+        self.assertEqual(self.confidence("лейс", name="чипсы", brand="pringles"), search.EMPTY_NAME * search.BRAND_OTHER)
+
+    def test_brand_word_is_not_a_typo_of_name_word(self):
+        self.assertEqual(search.word_similarity("milka", "milk"), 0.0)
 
     def test_brand_named_in_query_is_not_extra(self):
-        self.assertEqual(self.confidence("кока кола", ru="кока-кола", brand="coca-cola"), 1.0)
+        self.assertEqual(self.confidence("кока кола", name="кока-кола", brand="coca-cola"), 1.0)
 
     def test_requested_cook_is_any_of_dish_stages(self):
         query = "жареная куриная грудка"
-        same = self.confidence(query, ru="куриная грудка", cooks=["замороженное", "жареное"])
-        none = self.confidence(query, ru="куриная грудка")
-        other = self.confidence(query, ru="куриная грудка", cooks=["вареное"])
+        same = self.confidence(query, name="куриная грудка", cooks=["замороженное", "жареное"])
+        none = self.confidence(query, name="куриная грудка")
+        other = self.confidence(query, name="куриная грудка", cooks=["вареное"])
         self.assertEqual(same, 1.0)
         self.assertGreater(none, other)
         self.assertGreater(same, none)
-        self.assertGreater(self.confidence("яблоко", ru="яблоко"), self.confidence("яблоко", ru="яблоко", cooks=["печеное"]))
+        self.assertGreater(self.confidence("яблоко", name="яблоко"), self.confidence("яблоко", name="яблоко", cooks=["печеное"]))
 
     def test_own_brand_and_cook_words_in_dish_name_do_not_hurt(self):
-        self.assertEqual(self.confidence("жареная куриная грудка", ru="жареная куриная грудка", cooks=["жареное"]), 1.0)
-        self.assertEqual(self.confidence("чипсы лейс", ru="лейс чипсы", brand="lays"), 1.0)
+        self.assertEqual(self.confidence("жареная куриная грудка", name="жареная куриная грудка", cooks=["жареное"]), 1.0)
+        self.assertEqual(self.confidence("чипсы лейс", name="лейс чипсы", brand="lays"), 1.0)
 
     def test_typo_counts_partly_but_numbers_and_negations_only_exactly(self):
-        self.assertTrue(0.8 < self.confidence("куриная грутка", ru="куриная грудка") < 1.0)
+        self.assertTrue(0.8 < self.confidence("куриная грутка", name="куриная грудка") < 1.0)
         self.assertEqual(search.word_similarity("малина", "калина"), 0.0)
-        self.assertEqual(self.confidence("молоко 3.2%", ru="молоко 2.5%"), 0.5)
-        self.assertLess(self.confidence("кофе без сахара", ru="кофе с сахаром"), self.confidence("кофе без сахара", ru="кофе"))
+        self.assertEqual(self.confidence("молоко 3.2%", name="молоко 2.5%"), 0.5)
+        self.assertLess(self.confidence("кофе без сахара", name="кофе с сахаром"), self.confidence("кофе без сахара", name="кофе"))
 
     def test_more_complete_data_wins_among_same_dishes(self):
-        partial = search.get_confidence(search.parse_foods("банан"), {"ru": "банан", "nutrients": {"energy": 1}})
+        partial = search.get_confidence(search.parse_foods("банан"), {"name": "банан", "nutrients": {"energy": 1}})
         self.assertAlmostEqual(partial, 1 - search.DATA_WEIGHT * 2 / 3)  # нет 2 из 3 разделов
-        self.assertGreater(self.confidence("банан", ru="банан"), partial)
+        self.assertGreater(self.confidence("банан", name="банан"), partial)
+
+    def test_section_of_only_estimates_is_not_data(self):
+        food = {"name": "банан", "nutrients": {"energy": 1}, "vitamins": {"c": 8.7}, "minerals": {"k": 358},
+                "estimated": ["vitamins.c", "minerals.k"]}
+        self.assertAlmostEqual(search.get_confidence(search.parse_foods("банан"), food), 1 - search.DATA_WEIGHT * 2 / 3)
 
 
 class QueryCleanupTest(unittest.TestCase):
     def strip(self, query):
-        return search.strip_servings(list(search.tokenize(query)))
+        return ru.strip_servings(list(search.tokenize(query)))
 
     def test_servings_before_genitive_and_their_numbers_are_dropped(self):
         self.assertEqual(self.strip("2 стакана молока"), ["молока"])
