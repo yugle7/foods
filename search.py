@@ -18,7 +18,7 @@ from rapidfuzz.distance import OSA
 # ---------------------------------------------------------------------------
 
 # Язык сборки (переменная окружения LANGUAGE, по умолчанию ru): всё, что относится к языку, лежит в папке {язык}/ -
-# каталог foods.jsonl, таблицы brands.json и cooks.json и правила языка - пакет {язык}
+# каталог foods.jsonl, таблицы brands.json, cooks.json и equipment.json и правила языка - пакет {язык}
 # (начальные формы, служебные слова, отрицания, порции)
 LANGUAGE = os.environ.get('LANGUAGE', 'ru')
 LANG = importlib.import_module(LANGUAGE)
@@ -77,6 +77,14 @@ BRAND_EXTRA = 0.95
 COOK_OTHER = 0.5
 COOK_MISSING = 0.7
 COOK_EXTRA = 0.98
+
+# То же для оборудования (в чем готовили: духовка, гриль, мультиварка): у блюда другое оборудование или его нет,
+# а этапов нет или они не те, что с этим оборудованием бывают в каталоге (сырая или вареная курица на «курицу
+# в духовке»); у блюда оборудования нет, но этапы обычные для него (запеченая курица); в запросе оборудования нет,
+# у блюда есть
+EQUIPMENT_OTHER = 0.8
+EQUIPMENT_MISSING = 0.95
+EQUIPMENT_EXTRA = 0.99
 
 # Из одинаковых блюд лучше то, где есть все разделы данных: без витаминов и минералов - до 5% меньше.
 # Раздел только из оценок (поля из списка блюда estimated) не считается
@@ -152,8 +160,13 @@ BRANDS = {' '.join(tokenize(phrase)): brand for phrase, brand in read_table('bra
 BRAND_WORDS = {word for phrase in BRANDS for word in phrase.split()}
 
 # Способы приготовления запроса: {слова фразы в начальной форме: один этап из cooks каталога}; фразы файла - в любой
-# форме: «жареная», «жареные» -> "жареный": "жареное"; «на гриле» -> "на гриль": "жареное на гриле"
+# форме: «жареная», «жареные» -> "жареный": "жареное"; «на пару» -> "на пара": "на пару"
 COOKS = {' '.join(map(LANG.lemma, tokenize(phrase))): cook for phrase, cook in read_table('cooks').items()}
+
+# Оборудование запроса - так же: {слова фразы в начальной форме: equipment каталога}; «в духовке» -> "в духовка":
+# "духовка". Способ и оборудование - разные фразы: «жареная на гриле» -> жареное + гриль. Нет таблицы - нет оборудования
+EQUIPMENT = ({' '.join(map(LANG.lemma, tokenize(phrase))): equipment
+              for phrase, equipment in read_table('equipment').items()} if (DIR / 'equipment.json').exists() else {})
 
 
 def find_phrases(words: list[str], table: dict) -> list:
@@ -177,6 +190,11 @@ def find_brands(tokens: list[str]) -> list:
 def find_cooks(tokens: list[str]) -> list:
     """Способы приготовления в токенах запроса (этап из cooks каталога), слова в любой форме: «жареная» -> жареное."""
     return find_phrases([LANG.lemma(token) for token in tokens], COOKS)
+
+
+def find_equipment(tokens: list[str]) -> list:
+    """Оборудование в токенах запроса (equipment каталога), слова в любой форме: «в мультиварке» -> мультиварка."""
+    return find_phrases([LANG.lemma(token) for token in tokens], EQUIPMENT)
 
 
 def correct_word(token: str) -> str:
@@ -204,20 +222,23 @@ def correct_spelling(query: str) -> str:
 
 
 def parse_foods(query: str) -> list[dict]:
-    """Разобрать запрос: все сочетания найденных бренда и способа приготовления (их слова не пересекаются),
-    из остальных слов - варианты названия (compile_names). Запрос из одного бренда и/или способа («кока кола»)
-    дает пустое название: для отбора кандидатов оно не годится, но нужно get_confidence."""
+    """Разобрать запрос: все сочетания найденных бренда, способа приготовления и оборудования (их слова
+    не пересекаются), из остальных слов - варианты названия (compile_names). Запрос из одного бренда и/или способа
+    («кока кола») дает пустое название: для отбора кандидатов оно не годится, но нужно get_confidence."""
     tokens = LANG.strip_servings(list(tokenize(query)))
-    cooks = find_cooks(tokens)
+    cooks, equipments = find_cooks(tokens), find_equipment(tokens)
 
     dst = []
     for brand_span, brand in find_brands(tokens):
         for cook_span, cook in cooks:
-            if brand_span & cook_span:
-                continue
-            rest = [token for index, token in enumerate(tokens) if index not in brand_span | cook_span]
-            for name, confidence in (compile_names(rest) or {'': 1.0}).items():
-                dst.append({'name': name, 'brand': brand, 'cook': cook, 'confidence': confidence})
+            for equipment_span, equipment in equipments:
+                if brand_span & cook_span or (brand_span | cook_span) & equipment_span:
+                    continue
+                used = brand_span | cook_span | equipment_span
+                rest = [token for index, token in enumerate(tokens) if index not in used]
+                for name, confidence in (compile_names(rest) or {'': 1.0}).items():
+                    dst.append({'name': name, 'brand': brand, 'cook': cook, 'equipment': equipment,
+                                'confidence': confidence})
 
     return dst
 
@@ -341,13 +362,17 @@ def split_name(name: str) -> list[str]:
 
 
 @lru_cache(maxsize=100_000)
-def dish_names(text: str, brand: str | None, cooks: tuple) -> tuple:
-    """Слова названия блюда (как в name_words): все и без слов его собственных бренда и этапов приготовления.
-    «жареная куриная грудка» с cooks ("жареное",) -> ({"грудка", "жареный", "куриный"}, {"грудка", "куриный"})."""
+def dish_names(text: str, brand: str | None, cooks: tuple, equipment: str | None = None) -> tuple:
+    """Слова названия блюда (как в name_words): все и без слов его собственных бренда, этапов приготовления
+    и оборудования. «жареная куриная грудка» с cooks ("жареное",) -> ({"грудка", "жареный", "куриный"},
+    {"грудка", "куриный"}); «курица-гриль» с оборудованием гриль -> ({"гриль", "курица"}, {"курица"})."""
     tokens = tokenize(text)
     own = set()
     for span, cook in find_cooks(tokens):
         if cook in cooks:
+            own |= span
+    for span, found in find_equipment(tokens):
+        if found and found == equipment:
             own |= span
     for span, found in find_brands(tokens):
         if found == brand:
@@ -396,20 +421,43 @@ def cook_factor(cook: str | None, dish_cooks: list) -> float:
     return COOK_EXTRA if dish_cooks else 1.0
 
 
+@lru_cache(maxsize=None)
+def equipment_cooks() -> dict:
+    """Обычные этапы оборудования - те, с которыми оно встречается в каталоге: {"духовка": {"запеченое", ...}}."""
+    usual = defaultdict(set)
+    for food in load_foods()[0]:
+        if food.get('equipment'):
+            usual[food['equipment']].update(food.get('cooks') or [])
+    return dict(usual)
+
+
+def equipment_factor(equipment: str | None, dish_equipment: str | None, dish_cooks: list) -> float:
+    """Совпадение оборудования разбора запроса и блюда (см. EQUIPMENT_*). Оборудование, которого нет в каталоге
+    (обычные этапы неизвестны), у блюда без оборудования - EQUIPMENT_MISSING."""
+    if not equipment:
+        return EQUIPMENT_EXTRA if dish_equipment else 1.0
+    if dish_equipment:
+        return 1.0 if dish_equipment == equipment else EQUIPMENT_OTHER
+    usual = equipment_cooks().get(equipment)
+    return EQUIPMENT_MISSING if not usual or usual & set(dish_cooks) else EQUIPMENT_OTHER
+
+
 def get_confidence(foods: list[dict], candidate: dict) -> float:
     """Оценить кандидата по компонентам (значения в [0, 1]).
     Для каждого разбора запроса с полным названием: похожесть названия (лучшая по name и names, см. ALTERNATIVE_NAME)
-    x совпадение бренда x совпадение способа приготовления; лучший разбор умножается на полноту данных блюда."""
-    brand, cooks = candidate.get('brand'), candidate.get('cooks') or []
+    x совпадение бренда x совпадение способа приготовления x совпадение оборудования; лучший разбор умножается
+    на полноту данных блюда."""
+    brand, cooks, equipment = candidate.get('brand'), candidate.get('cooks') or [], candidate.get('equipment')
     texts = [(candidate['name'], 1.0)] + [(text, ALTERNATIVE_NAME) for text in candidate.get('names', [])]
-    names = [(words, weight) for text, weight in texts for words in dish_names(text, brand, tuple(cooks))]
+    names = [(words, weight) for text, weight in texts for words in dish_names(text, brand, tuple(cooks), equipment)]
 
     best = 0.0
     for food in foods:
         if food['confidence'] < 1:  # варианты с отброшенными словами нужны только для отбора кандидатов
             continue
         name = max(weight * name_similarity(split_name(food['name']), words) for words, weight in names)
-        best = max(best, name * brand_factor(food['brand'], brand) * cook_factor(food['cook'], cooks))
+        best = max(best, name * brand_factor(food['brand'], brand) * cook_factor(food['cook'], cooks)
+                   * equipment_factor(food['equipment'], equipment, cooks))
 
     estimated = set(candidate.get('estimated', ()))
     data = sum(any(f'{section}.{key}' not in estimated for key in candidate.get(section) or ())

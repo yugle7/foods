@@ -14,8 +14,9 @@ os.environ['LANGUAGE'] = sys.argv[1]  # язык выбирается при и�
 import search  # noqa: E402
 
 LANGUAGE = search.LANGUAGE
-FILES = ['index.py', 'search.py', 'requirements.txt', f'{LANGUAGE}/__init__.py', f'{LANGUAGE}/brands.json',
-         f'{LANGUAGE}/cooks.json']
+FILES = ['index.py', 'search.py', 'requirements.txt', f'{LANGUAGE}/__init__.py',
+         *(f'{LANGUAGE}/{table}.json' for table in ('brands', 'cooks', 'equipment')
+           if (search.DIR / f'{table}.json').exists())]
 ARCHIVE = search.DIR / 'function.zip'
 
 with zipfile.ZipFile(ARCHIVE, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as archive:

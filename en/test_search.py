@@ -56,13 +56,14 @@ class LanguageFilesTest(unittest.TestCase):
                                 .splitlines()] for language in ("ru", "en")}
 
     def test_both_languages_have_same_dishes_and_data(self):
-        own = ("name", "names", "brand", "cooks")
+        own = ("name", "names", "brand", "cooks", "equipment")
         self.assertEqual(len(self.foods["ru"]), len(self.foods["en"]))
         for ru, en_food in zip(self.foods["ru"], self.foods["en"]):
             self.assertEqual({key: value for key, value in ru.items() if key not in own},
                              {key: value for key, value in en_food.items() if key not in own}, ru["name"])
             self.assertEqual(bool(ru.get("brand")), bool(en_food.get("brand")), ru["name"])
             self.assertEqual(bool(ru.get("cooks")), bool(en_food.get("cooks")), ru["name"])
+            self.assertEqual(bool(ru.get("equipment")), bool(en_food.get("equipment")), ru["name"])
 
     def test_english_names_brands_and_cooks_have_no_cyrillic(self):
         for food in self.foods["en"]:

@@ -2,11 +2,12 @@
 
 Наборы запросов:
 - manual: {язык}/benchmark.jsonl - запросы, как их пишут пользователи, и правило, какое блюдо - правильный ответ:
-  регулярные выражения для name, brand (целиком) и cook (ищется в name и этапах cooks); ok - несколько правил на выбор;
+  регулярные выражения для name, brand (целиком) и cook (ищется в name, этапах cooks и equipment); ok - несколько
+  правил на выбор;
 - synthetic: из коротких названий каталога - название, альтернативное название (names), опечатка, обратный порядок
-  слов, + бренд, + способ приготовления (количество с единицами - «100 г» - приложение убирает до поиска).
-  Правильный ответ - блюдо с тем же названием (тот же набор начальных форм слов в name или names), с брендом
-  и этапом приготовления из запроса, если они в нем есть.
+  слов, + бренд, + способ приготовления, + оборудование (количество с единицами - «100 г» - приложение убирает
+  до поиска). Правильный ответ - блюдо с тем же названием (тот же набор начальных форм слов в name или names),
+  с брендом, этапом приготовления и оборудованием из запроса, если они в нем есть.
 Каждый набор делится на dev (по нему подбираются улучшения) и test (проверка, что они не подогнаны под dev).
 
 Метрики: точность - первое блюдо правильное; в кандидатах - правильное блюдо было среди кандидатов (иначе - ошибка
@@ -39,9 +40,10 @@ def split_of(text: str) -> str:
 
 def fits(rule: dict, food: dict) -> bool:
     name = normal(food['name'])
+    cooks = ' '.join([name, *(food.get('cooks') or []), food.get('equipment') or ''])
     return bool(re.search(rule['name'], name)
                 and re.fullmatch(rule.get('brand', '.*'), food.get('brand') or '')
-                and re.search(rule.get('cook', ''), ' '.join([name, *(food.get('cooks') or [])])))
+                and re.search(rule.get('cook', ''), cooks))
 
 
 def manual_cases():
@@ -62,21 +64,25 @@ def name_key(text: str) -> frozenset:
 
 
 def dish_keys(food: dict) -> set:
-    """Названия блюда: name и names, name без слов бренда и с ними, name со словами этапов приготовления."""
+    """Названия блюда: name и names, name без слов бренда и с ними, name со словами этапов приготовления
+    и оборудования."""
     keys = {name_key(text) for text in [food['name'], *food.get('names', [])]}
     name = name_key(food['name'])
     if food.get('brand'):
         keys |= {name - name_key(food['brand']), name | name_key(food['brand'])}
     for cook in food.get('cooks') or []:
         keys.add(name | name_key(cook))
+    if food.get('equipment'):
+        keys.add(name | name_key(food['equipment']))
     return keys
 
 
-def same_name(key: frozenset, brand: str | None = None, cook: str | None = None):
+def same_name(key: frozenset, brand: str | None = None, cook: str | None = None, equipment: str | None = None):
     def check(food):
         return (key in dish_keys(food)
                 and (brand is None or food.get('brand') == brand)
-                and (cook is None or cook in (food.get('cooks') or [])))
+                and (cook is None or cook in (food.get('cooks') or []))
+                and (equipment is None or food.get('equipment') == equipment))
     return check
 
 
@@ -89,14 +95,18 @@ def typo(word: str, rng: random.Random) -> str:
 def synthetic_cases(split: str):
     """Запросы из случайных коротких (до 4 слов) названий каталога этой части."""
     foods = search.load_foods()[0]
-    brand_phrases, cook_phrases = defaultdict(list), defaultdict(list)
+    brand_phrases, cook_phrases, equipment_phrases = defaultdict(list), defaultdict(list), defaultdict(list)
     for phrase, brand in search.read_table('brands').items():  # фразы как в файле, а не в начальной форме
         brand_phrases[brand].append(phrase)
     for phrase, cook in search.read_table('cooks').items():
         cook_phrases[cook].append(phrase)
+    if (search.DIR / 'equipment.json').exists():
+        for phrase, equipment in search.read_table('equipment').items():
+            equipment_phrases[equipment].append(phrase)
 
     pool = sorted({food['name'] for food in foods if len(food['name'].split()) <= 4 and split_of(food['name']) == split})
     rng = random.Random(split)
+    equipment_rng = random.Random(f'{split} equipment')  # свой: запросы остальных видов не зависят от оборудования
     chosen = set(rng.sample(pool, SYNTHETIC_DISHES))
     seen = set()
     for food in foods:
@@ -122,6 +132,9 @@ def synthetic_cases(split: str):
         if cooks:
             cook = rng.choice(cooks)
             yield f'{rng.choice(cook_phrases[cook])} {name}', 'cook', same_name(key, cook=cook)
+        if equipment_phrases.get(food.get('equipment')):
+            phrase = equipment_rng.choice(equipment_phrases[food['equipment']])
+            yield f'{name} {phrase}', 'equipment', same_name(key, equipment=food['equipment'])
 
 
 def evaluate(cases) -> list[dict]:
@@ -151,7 +164,8 @@ def report(title: str, results: list[dict]):
 def describe(food: dict | None) -> str:
     if not food:
         return '-'
-    return f"{food['name']} | {food.get('brand') or ''} | {', '.join(food.get('cooks') or [])} ({food['confidence']:.2f})"
+    cooks = ', '.join([*(food.get('cooks') or []), *([f"[{food['equipment']}]"] if food.get('equipment') else [])])
+    return f"{food['name']} | {food.get('brand') or ''} | {cooks} ({food['confidence']:.2f})"
 
 
 def failures(results: list[dict]):

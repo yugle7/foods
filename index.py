@@ -1,5 +1,5 @@
 """Облачная функция (точка входа index.handler): GET ?query=жареная куриная грудка ->
-самое подходящее блюдо каталога в JSON (name, names, brand, cooks, данные и confidence) или null, если ничего
+самое подходящее блюдо каталога в JSON (name, names, brand, cooks, equipment, данные и confidence) или null, если ничего
 не нашлось. Язык - переменная окружения LANGUAGE (ru или en), архив для него собирает build.py."""
 import json
 
