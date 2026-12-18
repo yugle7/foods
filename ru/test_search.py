@@ -465,6 +465,12 @@ class RealCatalogTest(unittest.TestCase):
         self.assertIsNone(search.search("xyzzy"))
         self.assertIsNone(search.search(""))
 
+    def test_whole_query_picks_among_corrections(self):
+        self.assertEqual(search.search("поник сливочный крем")["name"], "пончик сливочный крем")
+        self.assertEqual(search.search("яичный хлеб, толты")["name"], "яичный хлеб, тосты")
+        self.assertEqual(search.search("слат")["name"], "салат")  # при равном совпадении - первый вариант, а не «скат»
+        self.assertEqual(search.search("вкусный борщ")["name"], "борщ")
+
     def test_searches_do_not_change_each_other_or_catalog(self):
         first = search.search("куриная грудка")
         search.search("грудка")  # то же блюдо среди кандидатов, но с меньшей уверенностью
@@ -528,11 +534,11 @@ class GetConfidenceTest(unittest.TestCase):
         self.assertGreater(self.confidence("яблоко", name="яблоко"), self.confidence("яблоко", name="яблоко", cooks=["печеное"]))
 
     def test_requested_equipment_then_usual_cooks_then_other(self):
-        usual = {"духовка": {"запеченое"}}
+        usual = {"духовка": {"запеченное"}}
         with mock.patch.object(search, "equipment_cooks", return_value=usual):
             query = "курица в духовке"
-            same = self.confidence(query, name="курица", cooks=["запеченое"], equipment="духовка")
-            missing = self.confidence(query, name="курица", cooks=["запеченое"])
+            same = self.confidence(query, name="курица", cooks=["запеченное"], equipment="духовка")
+            missing = self.confidence(query, name="курица", cooks=["запеченное"])
             other = self.confidence(query, name="курица", cooks=["жареное"], equipment="гриль")
             raw = self.confidence(query, name="курица")
             unknown = self.confidence("плов в казане", name="плов", cooks=["тушеное"])
@@ -545,14 +551,14 @@ class GetConfidenceTest(unittest.TestCase):
                                          equipment="мультиварка"), 1.0)
 
     def test_without_equipment_in_query_dish_without_it_wins(self):
-        self.assertGreater(self.confidence("курица", name="курица", cooks=["запеченое"]),
-                           self.confidence("курица", name="курица", cooks=["запеченое"], equipment="духовка"))
+        self.assertGreater(self.confidence("курица", name="курица", cooks=["запеченное"]),
+                           self.confidence("курица", name="курица", cooks=["запеченное"], equipment="духовка"))
 
     def test_equipment_cooks_are_cooks_met_with_it_in_catalog(self):
-        foods = [{"name": "курица", "cooks": ["запеченое"], "equipment": "духовка"},
+        foods = [{"name": "курица", "cooks": ["запеченное"], "equipment": "духовка"},
                  {"name": "пирог", "cooks": ["печеное"], "equipment": "духовка"}, {"name": "суп", "cooks": ["вареное"]}]
         with mock.patch.object(search, "load_foods", return_value=(foods, {}, {})):
-            self.assertEqual(search.equipment_cooks.__wrapped__(), {"духовка": {"запеченое", "печеное"}})
+            self.assertEqual(search.equipment_cooks.__wrapped__(), {"духовка": {"запеченное", "печеное"}})
 
     def test_own_brand_and_cook_words_in_dish_name_do_not_hurt(self):
         self.assertEqual(self.confidence("жареная куриная грудка", name="жареная куриная грудка", cooks=["жареное"]), 1.0)
@@ -589,15 +595,28 @@ class QueryCleanupTest(unittest.TestCase):
         self.assertEqual(self.strip("5 творог"), ["5", "творог"])
 
     def test_typos_are_corrected_to_nearest_frequent_catalog_word(self):
-        self.assertEqual(search.correct_spelling("гричка на воде"), "гречка на воде")
-        self.assertEqual(search.correct_spelling("шоколат"), "шоколад")  # а не «шоколайт»: правок столько же, но реже
-        self.assertEqual(search.correct_spelling("стейк рбай"), "стейк рибай")  # а не «рай»: буквы чаще пропускают
-        self.assertEqual(search.correct_spelling("оливъе"), "оливье")  # кириллица раньше латиницы (olive)
+        self.assertEqual(search.correct_spelling("гричка на воде"), ["гречка на воде"])
+        self.assertEqual(search.correct_spelling("шоколат")[0], "шоколад")  # а не «шоколайт»: правок столько же, но реже
+        self.assertEqual(search.correct_spelling("стейк рбай")[0], "стейк рибай")  # а не «рай»: буквы чаще пропускают
+        self.assertEqual(search.correct_spelling("оливъе")[0], "оливье")  # кириллица раньше латиницы (olive)
 
-    def test_known_words_brands_and_numbers_are_not_corrected(self):
-        self.assertEqual(search.correct_spelling("вкусный борщ"), "вкусный борщ")
-        self.assertEqual(search.correct_spelling("чипсы лейс"), "чипсы лейс")
-        self.assertEqual(search.correct_spelling("молоко 3,2"), "молоко 3.2")
+    def test_catalog_words_brands_and_numbers_are_not_corrected(self):
+        self.assertEqual(search.correct_spelling("вкусный борщ"), ["вкусный борщ"])
+        self.assertEqual(search.correct_spelling("чипсы лейс"), ["чипсы лейс"])
+        self.assertEqual(search.correct_spelling("молоко 3,2"), ["молоко 3.2"])
+
+    def test_dictionary_word_missing_from_catalog_stays_first_and_is_corrected_by_one_edit(self):
+        self.assertEqual(search.correct_word("поник"), ["поник", "пончик"])
+        self.assertEqual(search.correct_word("ряжена"), ["ряжена", "ряженка"])
+
+    def test_equally_close_words_are_all_kept(self):
+        self.assertEqual(search.correct_word("толты"), ["торт", "тост", "тосты"])
+        self.assertEqual(search.correct_spelling("хлеб толты"), ["хлеб торт", "хлеб тост", "хлеб тосты"])
+
+    def test_query_variants_are_limited(self):
+        variants = search.correct_spelling("толты толты толты")
+        self.assertEqual(len(variants), search.SPELLING_VARIANTS)
+        self.assertEqual(variants[0], "торт торт торт")
 
 
 class SearchTest(unittest.TestCase):

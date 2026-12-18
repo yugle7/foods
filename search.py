@@ -7,7 +7,7 @@ import re
 import unicodedata
 from collections import Counter, defaultdict
 from functools import lru_cache
-from itertools import combinations
+from itertools import combinations, islice, product
 from pathlib import Path
 
 from rapidfuzz import fuzz, process
@@ -46,11 +46,23 @@ NAME_MAX_DROPPED = 2
 # и все с тем же matched, что у последнего из них: из равных не выбрасывается случайный
 CANDIDATES_MAX = 100
 
-# Опечатки: слово запроса, которого нет ни в словаре языка (LANG.is_known), ни в брендах, ни в названиях каталога,
-# заменяется ближайшим словом названий на ту же букву - с наименьшим числом правок (замена, пропуск или перестановка
-# буквы; из равных - самое частое), если правок не больше этой доли длины слова (сравнивается и начальная форма слова):
+# Опечатки (исправляется только запрос): слово, которого нет ни в брендах, ни в названиях каталога, заменяется
+# ближайшим словом названий на ту же букву - с наименьшим числом правок (замена, пропуск или перестановка буквы;
+# из равных - самое частое), если правок не больше этой доли длины слова (сравнивается и начальная форма слова):
 # «гричка» -> «гречка», «шоколат» -> «шоколад» (а не «шоколайт»), «оливъе» -> «оливье»
 SPELLING_EDITS = 0.25
+
+# Слово словаря языка (LANG.is_known), которого нет в каталоге, тоже может быть опечаткой: «поник» -> «пончик»,
+# «мало» -> «масло». Оно исправляется, только если правок не больше этого числа, и само остается первым вариантом
+SPELLING_KNOWN_EDITS = 1
+
+# Из одинаково близких слов берутся несколько («толты» -> торт, тост, тосты), а какое подходит, решает ранжирование
+# по всему запросу: «яичный хлеб, толты» -> «яичный хлеб, тосты». Вариантов запроса не больше SPELLING_VARIANTS;
+# разборы всех, кроме первого (лучшие слова), умножаются на SPELLING_VARIANT - он меньше мелких множителей (COOK_EXTRA,
+# EQUIPMENT_EXTRA), и при равном совпадении остается первый вариант: «слат» -> салат (свежее), а не скат
+SPELLING_WORDS = 3
+SPELLING_VARIANTS = 6
+SPELLING_VARIANT = 0.95
 
 # Точное ранжирование (get_confidence): уверенность = название x бренд x способ приготовления x полнота данных.
 # Название - F-мера слов запроса и блюда; пропущенное слово запроса хуже лишнего слова блюда:
@@ -197,28 +209,34 @@ def find_equipment(tokens: list[str]) -> list:
     return find_phrases([LANG.lemma(token) for token in tokens], EQUIPMENT)
 
 
-def correct_word(token: str) -> str:
-    """Слово запроса с исправленной опечаткой (см. SPELLING_EDITS) или как есть."""
-    if not token.isalpha() or len(token) < 4 or LANG.is_known(token) or token in BRAND_WORDS:
-        return token
+def correct_word(token: str) -> list[str]:
+    """Варианты слова запроса, лучший первым (см. SPELLING_*): исправления опечатки или слово как есть.
+    «толты» -> ["торт", "тост", "тосты"]; слово словаря остается первым: «поник» -> ["поник", "пончик"]."""
+    if not token.isalpha() or len(token) < 4 or token in BRAND_WORDS:
+        return [token]
     _, index, vocabulary = load_foods()
     if token in index or LANG.lemma(token) in index:
-        return token
+        return [token]
+    known = LANG.is_known(token)
     translit = [[token.translate(LANG.TRANSLIT)]] if LANG.TRANSLIT else []  # латиница - если не нашлось кириллицей
     for forms in [[token, LANG.lemma(token)], *translit]:
         # (правки, слово короче набранного, место по частоте): буквы чаще пропускают, чем добавляют лишние
-        matches = [(edits, len(word) < len(form), place, word)
-                   for form in forms
-                   for word, edits, place in process.extract(form, vocabulary.get(form[0], []), scorer=OSA.distance,
-                                                             score_cutoff=round(len(form) * SPELLING_EDITS), limit=10)]
+        matches = sorted((edits, len(word) < len(form), place, word)
+                         for form in forms
+                         for word, edits, place in process.extract(
+                             form, vocabulary.get(form[0], []), scorer=OSA.distance, limit=10,
+                             score_cutoff=SPELLING_KNOWN_EDITS if known else round(len(form) * SPELLING_EDITS)))
         if matches:
-            return min(matches)[-1]
-    return token
+            words = list(dict.fromkeys(word for edits, *_, word in matches if edits == matches[0][0]))
+            return ([token] if known else []) + words[:SPELLING_WORDS]
+    return [token]
 
 
-def correct_spelling(query: str) -> str:
-    """Запрос с исправленными опечатками: «гричка на воде» -> «гречка на воде»."""
-    return ' '.join(correct_word(token) for token in tokenize(query))
+def correct_spelling(query: str) -> list[str]:
+    """Варианты запроса с исправленными опечатками, лучший первым (см. SPELLING_*):
+    «гричка на воде» -> ["гречка на воде"]; «хлеб толты» -> ["хлеб торт", "хлеб тост", "хлеб тосты"]."""
+    words = [correct_word(token) for token in tokenize(query)]
+    return [' '.join(variant) for variant in islice(product(*words), SPELLING_VARIANTS)]
 
 
 def parse_foods(query: str) -> list[dict]:
@@ -423,7 +441,7 @@ def cook_factor(cook: str | None, dish_cooks: list) -> float:
 
 @lru_cache(maxsize=None)
 def equipment_cooks() -> dict:
-    """Обычные этапы оборудования - те, с которыми оно встречается в каталоге: {"духовка": {"запеченое", ...}}."""
+    """Обычные этапы оборудования - те, с которыми оно встречается в каталоге: {"духовка": {"запеченное", ...}}."""
     usual = defaultdict(set)
     for food in load_foods()[0]:
         if food.get('equipment'):
@@ -445,7 +463,8 @@ def equipment_factor(equipment: str | None, dish_equipment: str | None, dish_coo
 def get_confidence(foods: list[dict], candidate: dict) -> float:
     """Оценить кандидата по компонентам (значения в [0, 1]).
     Для каждого разбора запроса с полным названием: похожесть названия (лучшая по name и names, см. ALTERNATIVE_NAME)
-    x совпадение бренда x совпадение способа приготовления x совпадение оборудования; лучший разбор умножается
+    x совпадение бренда x совпадение способа приготовления x совпадение оборудования (x spelling у разборов
+    исправленного варианта запроса, см. rank); лучший разбор умножается
     на полноту данных блюда."""
     brand, cooks, equipment = candidate.get('brand'), candidate.get('cooks') or [], candidate.get('equipment')
     texts = [(candidate['name'], 1.0)] + [(text, ALTERNATIVE_NAME) for text in candidate.get('names', [])]
@@ -457,7 +476,7 @@ def get_confidence(foods: list[dict], candidate: dict) -> float:
             continue
         name = max(weight * name_similarity(split_name(food['name']), words) for words, weight in names)
         best = max(best, name * brand_factor(food['brand'], brand) * cook_factor(food['cook'], cooks)
-                   * equipment_factor(food['equipment'], equipment, cooks))
+                   * equipment_factor(food['equipment'], equipment, cooks) * food.get('spelling', 1.0))
 
     estimated = set(candidate.get('estimated', ()))
     data = sum(any(f'{section}.{key}' not in estimated for key in candidate.get(section) or ())
@@ -471,8 +490,10 @@ def get_confidence(foods: list[dict], candidate: dict) -> float:
 
 
 def rank(query: str) -> list[dict]:
-    """Кандидаты с confidence, лучшие первыми (из равных - в порядке отбора)."""
-    foods = parse_foods(correct_spelling(query))
+    """Кандидаты с confidence, лучшие первыми (из равных - в порядке отбора). Разборы всех вариантов запроса
+    (correct_spelling) вместе; у разборов не первого варианта - множитель spelling (SPELLING_VARIANT)."""
+    foods = [{**food, 'spelling': SPELLING_VARIANT} if i else food
+             for i, variant in enumerate(correct_spelling(query)) for food in parse_foods(variant)]
     candidates = retrieve_candidates(generate_subqueries(foods))
 
     for candidate in candidates:
