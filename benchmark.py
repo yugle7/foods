@@ -26,7 +26,7 @@ from functools import lru_cache
 
 import search
 
-SYNTHETIC_DISHES = 400  # блюд на часть синтетического набора
+SYNTHETIC_DISHES = 2000  # блюд на часть синтетического набора (из ~6700 коротких названий части)
 TYPO_LETTERS = {'ru': 'аеиоклнрст', 'en': 'aeioulnrst'}  # частые буквы - для вставки и замены в опечатках
 
 
