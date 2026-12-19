@@ -22,7 +22,7 @@
 {"query": "тунец", "tag": "basic", "name": "^тунец($| в собственном соку| консервированный)"}
 {"query": "яйцо", "tag": "basic", "name": "^(яйц[оа]( куриное| куриные)?|куриное яйцо|куриные яйца)$"}
 {"query": "огурец", "tag": "basic", "name": "^огур(ец|цы)($| свежие?| грунтовые| тепличные)"}
-{"query": "помидор", "tag": "basic", "name": "^(помидор|помидоры|томат|томаты)($| красные?| свежие?)"}
+{"query": "помидор", "tag": "basic", "name": "^(помидор|помидоры|томат|томаты)($| красные?| свежие?)", "cook": "^(?!.*(вялен|сушен|солен|консерв|маринов|жарен|туш|заморож))"}
 {"query": "морковь", "tag": "basic", "name": "^морковь($| свежая| сырая)"}
 {"query": "капуста", "tag": "basic", "name": "^капуста( белокочанная)?$"}
 {"query": "авокадо", "tag": "basic", "name": "^авокадо($| хасс)"}
@@ -221,7 +221,7 @@
 {"query": "тарелка борща", "tag": "quantity", "name": "^(борщ|украинский борщ)($| классический| украинский| с говядиной| со свининой| с мясом)", "amount": {"value": 1, "unit": "plate"}, "grams": [250, 550]}
 {"query": "кусок пиццы", "tag": "quantity", "name": "пицц", "amount": {"value": 1, "unit": "chunk"}, "grams": [80, 250]}
 {"query": "чашка кофе", "tag": "quantity", "name": "^кофе($| черный| натуральный| заварной| растворимый)", "amount": {"value": 1, "unit": "cup"}, "grams": [150, 350]}
-{"query": "порция плова", "tag": "quantity", "name": "^плов($| с курицей| с говядиной| со свининой| с бараниной| с мясом)", "amount": {"value": 1, "unit": "portion"}, "grams": [150, 400]}
+{"query": "порция плова", "tag": "quantity", "name": "^плов($| с курицей| с говядиной| со свининой| с бараниной| с мясом)", "amount": {"value": 1, "unit": "portion"}, "grams": [150, 450]}
 {"query": "ломтик хлеба", "tag": "quantity", "name": "^(белый )?хлеб", "amount": {"value": 1, "unit": "slice"}, "grams": [15, 50]}
 {"query": "ложка меда", "tag": "quantity", "name": "^мед($| натуральный| цветочный| липовый)", "amount": {"value": 1, "unit": "tbsp"}, "grams": [10, 30]}
 {"query": "горсть орехов", "tag": "quantity", "name": "^орехи?($| ассорти| смесь)", "amount": {"value": 1, "unit": "handful"}, "grams": [15, 50]}
@@ -616,7 +616,7 @@
 {"query": "полтора литра воды", "tag": "quantity", "name": "^вода($| питьевая| негазированная)", "amount": {"value": 1.5, "unit": "l"}, "grams": [1450, 1550]}
 {"query": "1/2 стакана риса", "tag": "quantity", "name": "^рис($| белый| вареный| отварной)", "amount": {"value": 0.5, "unit": "cup"}, "grams": [70, 120]}
 {"query": "половина авокадо", "tag": "quantity", "name": "^авокадо$", "amount": {"value": 0.5, "unit": "piece"}, "grams": [60, 120]}
-{"query": "2 ч. л. сахара", "tag": "quantity", "name": "^сахар($| белый| песок|-песок)", "amount": {"value": 2, "unit": "tsp"}, "grams": [7, 14]}
+{"query": "2 ч. л. сахара", "tag": "quantity", "name": "^сахар($| белый| песок|-песок)", "amount": {"value": 2, "unit": "tsp"}, "grams": [7, 20]}
 {"query": "1 ст. л. оливкового масла", "tag": "quantity", "name": "^(масло оливковое|оливковое масло)", "amount": {"value": 1, "unit": "tbsp"}, "grams": [12, 18]}
 {"query": "хлеб 2 куска", "tag": "quantity", "name": "^(белый )?хлеб", "amount": {"value": 2, "unit": "chunk"}, "grams": [30, 120]}
 {"query": "100 г сыра", "tag": "quantity", "name": "^сыр($| твердый| российский| голландский)", "amount": {"value": 100, "unit": "g"}, "grams": [100, 100]}
@@ -689,3 +689,16 @@
 {"query": "топпинг", "tag": "general", "name": "(^| )топпинг($|[ ,])"}
 {"query": "специи", "tag": "general", "name": "(^| )специ[яи]($|[ ,])"}
 {"query": "жир", "tag": "general", "name": "(^| )жир($|[ ,])"}
+{"query": "2 борща", "tag": "quantity", "name": "^(борщ|украинский борщ)($| классический| украинский| с говядиной| со свининой| с мясом)", "amount": {"value": 2, "unit": "piece"}, "grams": [500, 1100]}
+{"query": "3 сырника", "tag": "quantity", "name": "^сырники($| из творога| творожные)", "amount": {"value": 3, "unit": "piece"}, "grams": [120, 270]}
+{"query": "5 вареников", "tag": "quantity", "name": "^вареники", "amount": {"value": 5, "unit": "piece"}, "grams": [80, 200]}
+{"query": "2 голубца", "tag": "quantity", "name": "^голубцы$", "amount": {"value": 2, "unit": "piece"}, "grams": [200, 400]}
+{"query": "3 тефтели", "tag": "quantity", "name": "^тефтели", "amount": {"value": 3, "unit": "piece"}, "grams": [75, 180]}
+{"query": "1 хот-дог", "tag": "quantity", "name": "^хот-дог$", "amount": {"value": 1, "unit": "piece"}, "grams": [50, 250]}
+{"query": "пачка чипсов", "tag": "quantity", "name": "чипсы", "amount": {"value": 1, "unit": "pack"}, "grams": [50, 200]}
+{"query": "банка тушенки", "tag": "quantity", "name": "тушенка", "amount": {"value": 1, "unit": "pack"}, "grams": [250, 550]}
+{"query": "упаковка йогурта", "tag": "quantity", "name": "^йогурт", "amount": {"value": 1, "unit": "pack"}, "grams": [95, 500]}
+{"query": "банка кукурузы", "tag": "quantity", "name": "^кукуруза", "amount": {"value": 1, "unit": "pack"}, "grams": [200, 425]}
+{"query": "банка сгущенки", "tag": "quantity", "name": "сгущ", "amount": {"value": 1, "unit": "pack"}, "grams": [300, 420]}
+{"query": "бутылка молока", "tag": "quantity", "name": "^молоко($| [0-9.]+%| коровье| цельное)", "amount": {"value": 1, "unit": "pack"}, "grams": [900, 1100]}
+{"query": "пачка макарон", "tag": "quantity", "name": "^макароны", "amount": {"value": 1, "unit": "pack"}, "grams": [400, 1000]}

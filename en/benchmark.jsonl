@@ -296,3 +296,9 @@
 {"query": "dressing", "tag": "general", "name": "(^| )dressings?($|[ ,])"}
 {"query": "snack", "tag": "general", "name": "(^| )snacks?($|[ ,])"}
 {"query": "spices", "tag": "general", "name": "(^| )spices?($|[ ,])"}
+{"query": "5 pelmeni", "tag": "quantity", "name": "^pelmeni$", "amount": {"value": 5, "unit": "piece"}, "grams": [40, 120]}
+{"query": "5 vareniki", "tag": "quantity", "name": "^vareniki", "amount": {"value": 5, "unit": "piece"}, "grams": [80, 200]}
+{"query": "2 cabbage rolls", "tag": "quantity", "name": "^cabbage rolls$", "amount": {"value": 2, "unit": "piece"}, "grams": [200, 400]}
+{"query": "can of beer", "tag": "quantity", "name": "beer", "amount": {"value": 1, "unit": "pack"}, "grams": [330, 600]}
+{"query": "can of beans", "tag": "quantity", "name": "^beans?$", "amount": {"value": 1, "unit": "pack"}, "grams": [200, 425]}
+{"query": "bottle of milk", "tag": "quantity", "name": "^milk($| [0-9.]+%| whole)", "amount": {"value": 1, "unit": "pack"}, "grams": [900, 1100]}

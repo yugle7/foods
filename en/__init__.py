@@ -26,6 +26,10 @@ FREE_FROM_WORDS = {'lactose': 'lactose', 'gluten': 'gluten', 'milk': "cow's milk
                    'honey': 'honey', 'sesame': 'sesame', 'mustard': 'mustard', 'celery': 'celery', 'pork': 'pork'}
 SUGAR_WORDS = {'sugar'}
 
+# The product's original state: with no stage in the query, the best for produce eaten as is (search.COOK_PLAIN),
+# the worst for meat, fish and grains (search.raw_food)
+PLAIN_COOKS = {'fresh', 'raw'}
+
 # Purpose stays with the next word too: "seasoning for soup" -> "for soup", "seasoning" - a seasoning, not a soup
 PURPOSE_WORDS = {'for'}
 
@@ -93,9 +97,10 @@ def is_plural(token: str) -> bool:
 
 def is_counted(number: float, tokens: list[str], i: int) -> bool:
     """Words after a number (from token i to a function word) are what is counted when the number of the last one
-    agrees: "1 egg", "2 boiled eggs", "half an apple"; but not "3 bean salad", "4 cheese pizza", "2 percent milk"."""
+    agrees: "1 egg", "2 boiled eggs", "half an apple"; but not "3 bean salad", "4 cheese pizza", "2 percent milk".
+    Borrowed words in -i are singular and plural: "5 pelmeni", "2 sushi"."""
     words = list(takewhile(lambda token: token.isalpha() and not is_function_word(token), tokens[i:]))
-    return is_plural(words[-1]) == (number > 1)
+    return words[-1].endswith('i') or is_plural(words[-1]) == (number > 1)
 
 
 FREE_FROM = {lemma(word): allergen for word, allergen in FREE_FROM_WORDS.items()}

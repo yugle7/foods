@@ -89,10 +89,25 @@ BRAND_OTHER = 0.3
 BRAND_MISSING = 0.5
 BRAND_EXTRA = 0.95
 
-# То же для способа приготовления: у блюда другие этапы / этапов нет; в запросе способа нет, у блюда есть
+# То же для способа приготовления: у блюда другие этапы / этапов нет. В запросе способа нет, у блюда есть - лучше
+# готовое к еде: исходное состояние (LANG.PLAIN_COOKS: свежее, сырое) готового как есть продукта - свежие овощи,
+# фрукты, зелень / другие этапы / исходное состояние продукта, который едят приготовленным (raw_food: мясо, рыба,
+# крупы). Из одноименных записей, которые отличаются только этапами: «помидор» -> свежий, а не вяленый или жареный,
+# «камбала» -> вареная, а не сырая, «пшено» -> вареное
 COOK_OTHER = 0.5
 COOK_MISSING = 0.7
+COOK_PLAIN = 0.99
 COOK_EXTRA = 0.98
+COOK_RAW = 0.97
+PLAIN_COOKS = getattr(LANG, 'PLAIN_COOKS', set())
+
+# Продукт, который едят приготовленным (по составу в 100 г): мясо, рыба, морепродукты, яйца - белка не меньше
+# RAW_PROTEIN г и не меньше RAW_PROTEIN_SHARE энергии (не шпинат: 3 г); сухие крупы, бобовые, макароны, мука - воды
+# не больше DRY_WATER г при жире не больше DRY_FAT г (не орехи и не финики)
+RAW_PROTEIN = 9
+RAW_PROTEIN_SHARE = 0.3
+DRY_WATER = 15
+DRY_FAT = 15
 
 # То же для оборудования (в чем готовили: духовка, гриль, мультиварка): у блюда другое оборудование или его нет,
 # а этапов нет или они не те, что с этим оборудованием бывают в каталоге (сырая или вареная курица на «курицу
@@ -251,11 +266,15 @@ ARTICLES = getattr(LANG, 'ARTICLES', set())
 # Вес единицы у блюда - первое из полей sizes, какое у него есть (вес в граммах). Миллилитры - по плотности:
 # sizes.cup - вес стакана в CUP_ML мл, без него - как у воды. Штука (piece) - целое: яйцо, банан, курица; без piece -
 # порция (middle): «2 борща», «3 сырника»; у мелких блюд, у которых порция - несколько штук, свой piece: пельмень.
-# Кусок (chunk) - часть: ломоть, piece или порция, если они не тяжелее CHUNK_MAX (тяжелее - это целое: тушка курицы
-# 1500 г, буханка 600 г); ломтик и долька (slice) - только свой вес: piece апельсина - целый апельсин. Нет веса - None
-UNIT_SIZES = {'piece': ('piece', 'middle'), 'chunk': ('slice', 'piece', 'middle'), 'slice': ('slice',),
+# Кусок (chunk) - часть: свой вес куска (у курицы кусок - не ломтик), ломоть, piece или порция, если они не тяжелее
+# CHUNK_MAX (тяжелее - это целое: тушка курицы 1500 г, буханка 600 г); ломтик и долька (slice) и горсть (handful) -
+# только свой вес: piece апельсина - целый апельсин. Упаковка (pack) - свой вес (типичная упаковка у фасованных
+# продуктов: молоко, творог, крупы, консервы), без него - большая порция (large), самое близкое к упаковке из других
+# полей (на 38 запросах с известным весом упаковки до своего pack: large - 23 верно и 8 неверно, стакан (cup) - 17
+# и 16, остальные хуже). Нет веса - None
+UNIT_SIZES = {'piece': ('piece', 'middle'), 'chunk': ('chunk', 'slice', 'piece', 'middle'), 'slice': ('slice',),
               'portion': ('middle', 'medium'), 'cup': ('cup',), 'tbsp': ('tbsp',), 'tsp': ('tsp',),
-              'plate': ('plate', 'middle'), 'pack': ('pack',)}
+              'plate': ('plate', 'middle'), 'pack': ('pack', 'large'), 'handful': ('handful',)}
 CHUNK_MAX = 400
 CUP_ML = 240
 
@@ -625,11 +644,25 @@ def brand_factor(brand: str | None, dish_brand: str | None) -> float:
     return BRAND_EXTRA if dish_brand else 1.0
 
 
-def cook_factor(cook: str | None, dish_cooks: list) -> float:
-    """Совпадение способа приготовления разбора запроса с одним из этапов блюда (см. COOK_*)."""
+def raw_food(nutrients: dict) -> bool:
+    """Продукт едят приготовленным (см. RAW_PROTEIN, DRY_WATER): сырая камбала, пшено - да, помидор, орехи - нет."""
+    protein, energy = nutrients.get('protein') or 0, nutrients.get('energy') or 0
+    water, fat = nutrients.get('water'), nutrients.get('fat') or 0
+    return (protein >= RAW_PROTEIN and protein * 4 >= RAW_PROTEIN_SHARE * energy
+            or water is not None and water <= DRY_WATER and fat <= DRY_FAT)
+
+
+def cook_factor(cook: str | None, dish_cooks: list, raw: bool = False) -> float:
+    """Совпадение способа приготовления разбора запроса с одним из этапов блюда (см. COOK_*); raw - продукт едят
+    приготовленным (raw_food). Без способа в запросе этапы исходного состояния вместе с другими (свежее и замороженное) -
+    COOK_EXTRA."""
     if cook:
         return 1.0 if cook in dish_cooks else COOK_OTHER if dish_cooks else COOK_MISSING
-    return COOK_EXTRA if dish_cooks else 1.0
+    if not dish_cooks:
+        return 1.0
+    if all(dish_cook in PLAIN_COOKS for dish_cook in dish_cooks):
+        return COOK_RAW if raw else COOK_PLAIN
+    return COOK_EXTRA
 
 
 @lru_cache(maxsize=None)
@@ -661,6 +694,7 @@ def get_confidence(foods: list[dict], candidate: dict) -> float:
     исправленного варианта запроса, см. rank); лучший разбор умножается
     на полноту данных блюда."""
     brand, cooks, equipment = candidate.get('brand'), candidate.get('cooks') or [], candidate.get('equipment')
+    raw = raw_food(candidate.get('nutrients') or {})
     texts = [(candidate['name'], 1.0)] + [(text, ALTERNATIVE_NAME) for text in candidate.get('names', [])]
     names = [(words, weight) for text, weight in texts for words in dish_names(text, brand, tuple(cooks), equipment)]
 
@@ -671,7 +705,7 @@ def get_confidence(foods: list[dict], candidate: dict) -> float:
         query = split_name(food['name'])
         free = frozenset(word for word in query if free_from(word, candidate))
         name = max(weight * name_similarity(query, words, free) for words, weight in names)
-        best = max(best, name * brand_factor(food['brand'], brand) * cook_factor(food['cook'], cooks)
+        best = max(best, name * brand_factor(food['brand'], brand) * cook_factor(food['cook'], cooks, raw)
                    * equipment_factor(food['equipment'], equipment, cooks) * food.get('spelling', 1.0))
 
     estimated = set(candidate.get('estimated', ()))

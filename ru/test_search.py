@@ -133,6 +133,12 @@ class CooksFileTest(unittest.TestCase):
                 catalog.update(json.loads(line).get("cooks", []))
         self.assertEqual(set(search.COOKS.values()) - catalog, set())
 
+    def test_every_catalog_cook_has_phrase(self):
+        with open(search.FOODS, encoding="utf-8") as file:
+            catalog = {cook for line in file for cook in json.loads(line).get("cooks") or []}
+        # «панированный» в запросе - обжаренное в панировке
+        self.assertEqual(catalog - set(search.COOKS.values()), {"панированное"})
+
     def test_catalog_cooks_are_lists_of_single_stages(self):
         with open(search.FOODS, encoding="utf-8") as file:
             for line in file:
@@ -544,6 +550,26 @@ class GetConfidenceTest(unittest.TestCase):
         self.assertGreater(none, other)
         self.assertGreater(same, none)
 
+    def test_without_cook_in_query_plain_product_wins_over_processed(self):
+        plain = self.confidence("помидор", name="помидор", cooks=["свежее"])
+        self.assertEqual(plain, search.COOK_PLAIN)
+        self.assertGreater(plain, self.confidence("помидор", name="помидор", cooks=["вяленое"]))
+        self.assertGreater(self.confidence("помидор", name="помидор"), plain)
+        self.assertEqual(self.confidence("помидор", name="помидор", cooks=["свежее", "замороженное"]), search.COOK_EXTRA)
+        self.assertEqual(search.search("помидор")["cooks"], ["свежее"])
+
+    def test_without_cook_in_query_cooked_wins_over_raw_meat_and_grain(self):
+        fish = {"protein": 19, "fat": 4, "energy": 117, "water": 77}
+        millet = {"protein": 11, "fat": 4, "energy": 378, "water": 9}
+        self.assertTrue(search.raw_food(fish) and search.raw_food(millet))
+        self.assertFalse(search.raw_food({"protein": 3, "energy": 23, "water": 91}))  # шпинат
+        self.assertFalse(search.raw_food({"protein": 21, "fat": 50, "energy": 579, "water": 4}))  # миндаль
+        raw = self.confidence("камбала", name="камбала", cooks=["сырое"], nutrients=fish)
+        self.assertEqual(raw, search.COOK_RAW)
+        self.assertGreater(self.confidence("камбала", name="камбала", cooks=["вареное"], nutrients=fish), raw)
+        self.assertEqual(search.search("пшено")["cooks"], ["вареное на воде"])
+        self.assertNotIn("сырое", search.search("камбала")["cooks"])
+
     def test_without_brand_in_query_generic_dish_wins(self):
         self.assertGreater(self.confidence("чипсы", name="чипсы"), self.confidence("чипсы", name="чипсы", brand="lays"))
 
@@ -705,6 +731,9 @@ class AmountTest(unittest.TestCase):
         self.assertIsNone(grams("chunk", {"piece": 1500}))  # тушка курицы - целое
         self.assertIsNone(grams("slice", {"piece": 130}))  # апельсин целиком - не долька
         self.assertEqual(grams("slice", {"slice": 20, "piece": 600}), 20)
+        self.assertEqual(grams("pack", {"pack": 400, "large": 200}), 400)
+        self.assertEqual(grams("pack", {"large": 200, "middle": 150, "cup": 240}), 200)  # без своего веса - large
+        self.assertIsNone(grams("pack", {"middle": 282, "piece": 12}))  # порция пельменей - не пачка
 
     def test_counted_dish_without_piece_is_portions(self):
         def grams(query):
