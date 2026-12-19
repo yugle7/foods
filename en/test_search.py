@@ -5,6 +5,7 @@ from pathlib import Path
 
 import en
 import search
+from allergens import ENGLISH
 
 ROOT = Path(__file__).parent.parent
 
@@ -35,18 +36,21 @@ class NormalTokensTest(unittest.TestCase):
         self.assertEqual(en.normal_tokens(["scallion"]), ["green", "onion"])
 
 
-class StripServingsTest(unittest.TestCase):
-    def strip(self, query):
-        return en.strip_servings(query.split())
+class AmountRulesTest(unittest.TestCase):
+    def test_unit_without_number_measures_what_follows_of(self):
+        self.assertTrue(en.is_measured(["slice", "of", "bread"], 0))
+        self.assertFalse(en.is_measured(["apple", "slices"], 1))
+        self.assertFalse(en.is_measured(["pizza", "slice"], 1))
 
-    def test_serving_before_of_with_its_number_or_article_is_dropped(self):
-        self.assertEqual(self.strip("2 cups of coffee"), ["coffee"])
-        self.assertEqual(self.strip("a slice of bread"), ["bread"])
-        self.assertEqual(self.strip("bowl of oatmeal with milk"), ["oatmeal", "with", "milk"])
-
-    def test_serving_words_of_dish_names_stay(self):
-        self.assertEqual(self.strip("apple slices"), ["apple", "slices"])
-        self.assertEqual(self.strip("pizza slice"), ["pizza", "slice"])
+    def test_words_after_number_are_counted_when_their_number_agrees(self):
+        self.assertTrue(en.is_counted(2, "2 boiled eggs".split(), 1))
+        self.assertTrue(en.is_counted(1, "1 egg".split(), 1))
+        self.assertTrue(en.is_counted(0.5, "half an avocado".split(), 2))
+        self.assertFalse(en.is_counted(3, "3 bean salad".split(), 1))
+        self.assertFalse(en.is_counted(4, "4 cheese pizza".split(), 1))
+        self.assertFalse(en.is_counted(5, "5 grain porridge with apples".split(), 1))
+        self.assertFalse(en.is_counted(2, "2 grade poults turkey".split(), 1))
+        self.assertFalse(en.is_counted(1, "1 fries".split(), 1))
 
 
 class LanguageFilesTest(unittest.TestCase):
@@ -56,28 +60,42 @@ class LanguageFilesTest(unittest.TestCase):
                                 .splitlines()] for language in ("ru", "en")}
 
     def test_both_languages_have_same_dishes_and_data(self):
-        own = ("name", "names", "brand", "cooks", "equipment")
+        own = ("name", "names", "brand", "cooks", "equipment", "allergens")
         self.assertEqual(len(self.foods["ru"]), len(self.foods["en"]))
         for ru, en_food in zip(self.foods["ru"], self.foods["en"]):
             self.assertEqual({key: value for key, value in ru.items() if key not in own},
                              {key: value for key, value in en_food.items() if key not in own}, ru["name"])
-            self.assertEqual(bool(ru.get("brand")), bool(en_food.get("brand")), ru["name"])
-            self.assertEqual(bool(ru.get("cooks")), bool(en_food.get("cooks")), ru["name"])
-            self.assertEqual(bool(ru.get("equipment")), bool(en_food.get("equipment")), ru["name"])
+            self.assertEqual([key for key in ru if key != "names"], [key for key in en_food if key != "names"],
+                             ru["name"])  # same fields in the same order
+            self.assertEqual([ENGLISH[allergen] for allergen in ru.get("allergens", [])],
+                             en_food.get("allergens", []), ru["name"])
+            self.assertEqual(len(ru.get("cooks", [])), len(en_food.get("cooks", [])), ru["name"])
 
-    def test_english_names_brands_and_cooks_have_no_cyrillic(self):
+    def test_english_names_brands_cooks_and_equipment_have_no_cyrillic(self):
         for food in self.foods["en"]:
-            texts = [food["name"], *food.get("names", []), food.get("brand") or "", *food.get("cooks", [])]
+            texts = [food["name"], *food.get("names", []), food.get("brand") or "", *food.get("cooks", []),
+                     food.get("equipment") or ""]
             self.assertFalse(any(re.search("[а-яё]", text) for text in texts), food["name"])
 
-    def test_tables_give_brands_and_cooks_of_their_catalog(self):
+    def test_tables_give_brands_cooks_and_equipment_of_their_catalog(self):
         for language, foods in self.foods.items():
-            brands = {food.get("brand") for food in foods}
-            cooks = {cook for food in foods for cook in food.get("cooks", [])}
-            self.assertEqual(set(json.loads((ROOT / language / "brands.json").read_text(encoding="utf-8")).values())
-                             - brands, set(), language)
-            self.assertEqual(set(json.loads((ROOT / language / "cooks.json").read_text(encoding="utf-8")).values())
-                             - cooks, set(), language)
+            for table, field in (("brands", "brand"), ("cooks", "cooks"), ("equipment", "equipment")):
+                values = {value for food in foods for value in
+                          (food.get(field, []) if field == "cooks" else [food.get(field)])}
+                file = set(json.loads((ROOT / language / f"{table}.json").read_text(encoding="utf-8")).values())
+                if field == "equipment":  # the table may know equipment the catalog has not got
+                    self.assertEqual(values - file, {None}, language)
+                else:
+                    self.assertEqual(file - values, set(), (language, table))
+
+    def test_both_languages_have_same_units_and_sorted_colloquial_words(self):
+        def table(language, name):
+            return json.loads((ROOT / language / f"{name}.json").read_text(encoding="utf-8"))
+        self.assertEqual(set(table("ru", "units").values()) - set(table("en", "units").values()), set())
+        self.assertLessEqual(set(table("en", "units").values()) - set(table("ru", "units").values()),
+                             set(search.UNIT_SCALE))
+        for language in ("ru", "en"):
+            self.assertEqual(list(table(language, "colloquial")), sorted(table(language, "colloquial")), language)
 
 
 @unittest.skipUnless(search.LANGUAGE == "en", "tests of the English build (LANGUAGE=en)")
@@ -86,10 +104,59 @@ class EnglishSearchTest(unittest.TestCase):
         food = search.search(query)
         return food and (food["name"], food.get("brand"), food.get("cooks"))
 
-    def test_cook_phrases_of_file_are_in_lemma_form(self):
+    def test_cook_and_equipment_phrases_of_files_are_in_lemma_form(self):
         self.assertEqual(search.COOKS["fri"], "fried")  # "fry"
-        self.assertEqual(search.COOKS["deep fried"], "deep-fried")
         self.assertEqual(search.COOKS["fried no oil"], "fried without oil")
+        self.assertEqual(search.EQUIPMENT["deep fried"], "deep fryer")
+        self.assertEqual(search.EQUIPMENT["grilled"], "grill")
+        self.assertNotIn("grilled", search.COOKS)  # equipment is in EQUIPMENT
+
+    def test_cooks_have_no_equipment_and_equipment_is_found_apart_from_cook(self):
+        for food in search.read_foods():
+            for stage in food.get("cooks", []):
+                self.assertEqual([value for _, value in search.find_equipment(list(search.tokenize(stage)))],
+                                 [None], food["name"])
+        parsed = {(food["cook"], food["equipment"]) for food in search.parse_foods("pan fried chicken")}
+        self.assertIn(("fried", "pan"), parsed)
+        self.assertEqual(self.found("grilled chicken breast")[2], ["fried"])
+        self.assertEqual(search.search("grilled chicken breast")["equipment"], "grill")
+
+    def test_amounts(self):
+        def parse(query):
+            rest, amount = search.parse_amount(query)
+            return list(search.tokenize(rest)), amount and (amount["value"], amount["unit"])
+        self.assertEqual(parse("200 g buckwheat"), (["buckwheat"], (200, "g")))
+        self.assertEqual(parse("rice 150g"), (["rice"], (150, "g")))
+        self.assertEqual(parse("2 cups of milk"), (["of", "milk"], (2, "cup")))
+        self.assertEqual(parse("a slice of bread"), (["a", "of", "bread"], (1, "slice")))
+        self.assertEqual(parse("half a cup of rice"), (["of", "rice"], (0.5, "cup")))
+        self.assertEqual(parse("half an avocado"), (["avocado"], (0.5, "piece")))
+        self.assertEqual(parse("two boiled eggs"), (["boiled", "eggs"], (2, "piece")))
+        self.assertEqual(parse("8 oz steak"), (["steak"], (8, "oz")))
+        self.assertEqual(parse("piece of cake"), (["of", "cake"], (1, "chunk")))  # a piece is not the whole cake
+        for name in ("3 bean salad", "4 cheese pizza", "apple slices", "milk 2%", "7up", "baltika 3",
+                     "8 grain buns", "eight grain croutons", "three-color spirals",  # catalog names start so
+                     "tea with two spoons of sugar", "yogurt with pieces of peach"):  # amount of another food
+            self.assertEqual(parse(name), (list(search.tokenize(name)), None), name)
+        names = {name for food in search.load_foods()[0] for name in [food["name"], *(food.get("names") or [])]}
+        amounts = {"piece of chicken", "slice of energy", "9-ounce homemade fillet steak", "mass gainer rule 1 r1 lbs",
+                   "bulb and lower leaf portion of leeks", "fried pieces of pork legs, fillet, shoulder and ribs"}
+        self.assertEqual({name for name in names if search.parse_amount(name)[1]}, amounts)  # names read as amounts
+        steak = search.amount_of({"value": 8, "unit": "oz"}, {})
+        self.assertEqual(steak, {"value": 226.8, "unit": "g", "grams": 226.8})
+
+    def test_without_allergen_and_purpose(self):
+        self.assertNotIn("lactose", search.search("lactose free milk")["allergens"])
+        self.assertNotIn("gluten", search.search("gluten-free bread")["allergens"])
+        self.assertEqual(search.name_words(list(search.tokenize("seasoning for soup"))),
+                         ["for soup", "seasoning"])
+
+    def test_colloquial_word_becomes_usual_name(self):
+        self.assertEqual(search.correct_word("spuds"), ["potatoes"])
+        self.assertEqual(search.correct_word("fries"), ["fries", "french fries"])  # catalog word stays first
+        for word, name in search.read_table("colloquial").items():
+            with self.subTest(word):
+                self.assertNotEqual(search.rank(name), [])
 
     def test_name_brand_and_cook_are_found(self):
         self.assertEqual(self.found("chicken breast"), ("chicken breast", None, None))
@@ -98,8 +165,10 @@ class EnglishSearchTest(unittest.TestCase):
         self.assertEqual(self.found("coke")[1], "coca-cola")
         self.assertEqual(self.found("pringles")[1], "pringles")
 
-    def test_servings_negations_plurals_and_typos(self):
+    def test_amounts_negations_plurals_and_typos(self):
         self.assertEqual(self.found("a cup of coffee")[0], "coffee")
+        self.assertEqual(search.search("a cup of coffee")["amount"]["unit"], "cup")
+        self.assertEqual(self.found("bread")[0], "white bread")
         self.assertIn("fat-free", self.found("fat free yogurt")[0])
         self.assertEqual(self.found("strawberies")[0], "strawberries")
         self.assertEqual(self.found("potato")[0], "potatoes")

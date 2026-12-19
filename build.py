@@ -15,7 +15,7 @@ import search  # noqa: E402
 
 LANGUAGE = search.LANGUAGE
 FILES = ['index.py', 'search.py', 'requirements.txt', f'{LANGUAGE}/__init__.py',
-         *(f'{LANGUAGE}/{table}.json' for table in ('brands', 'cooks', 'equipment')
+         *(f'{LANGUAGE}/{table}.json' for table in ('brands', 'cooks', 'equipment', 'units', 'colloquial')
            if (search.DIR / f'{table}.json').exists())]
 ARCHIVE = search.DIR / 'function.zip'
 

@@ -3,6 +3,7 @@ import pickle
 import tempfile
 import unicodedata
 import unittest
+from collections import Counter
 from pathlib import Path
 from unittest import mock
 
@@ -36,6 +37,10 @@ class TokenizeTest(unittest.TestCase):
     def test_decimal_number_is_one_token(self):
         self.assertEqual(search.tokenize("Молоко 3,2%"), ("молоко", "3.2"))
         self.assertNotEqual(search.tokenize("молоко 3.2"), search.tokenize("молоко 2.3"))
+
+    def test_adjective_with_without_is_negation_before_word(self):
+        self.assertEqual(search.tokenize("безлактозное молоко"), ("без", "лактоза", "молоко"))
+        self.assertEqual(search.tokenize("безе беззародышевая"), ("безе", "беззародышевая"))
 
     def test_hyphen_splits_and_glued_tokens_stay(self):
         self.assertEqual(search.tokenize("Кока-кола 7up"), ("кока", "кола", "7up"))
@@ -478,6 +483,35 @@ class RealCatalogTest(unittest.TestCase):
         self.assertFalse(any("confidence" in food or "matched" in food for food in search.load_foods()[0]))
 
 
+class CatalogDataTest(unittest.TestCase):
+    def test_calories_match_macros_or_are_known_exceptions(self):
+        """Калории - не дальше 35% от расчета по белкам, жирам, углеводам и спирту (4, 9, 4, 7 ккал на грамм); клетчатка
+        в углеводах - от 0 до 2 ккал на грамм. Исключения (подсластители, кислоты, записи на проверку) -
+        ru/energy_exceptions.json."""
+        exceptions = search.read_table("energy_exceptions")
+        for food in search.read_foods():
+            nutrients = {key: value for key, value in (food.get("nutrients") or {}).items() if value != 0.001}
+            if str(food["id"]) in exceptions or not all(key in nutrients for key in ("energy", "protein", "fat", "carbohydrate")):
+                continue
+            base = 4 * nutrients["protein"] + 9 * nutrients["fat"] + 7 * nutrients.get("alcohol", 0)
+            fiber = nutrients.get("fiber", 0)
+            low = base + 4 * max(nutrients["carbohydrate"] - fiber, 0)
+            high = base + 4 * nutrients["carbohydrate"] + 2 * fiber
+            energy = nutrients["energy"]
+            with self.subTest(food["name"]):
+                self.assertTrue(max(energy, low) < 20 or 0.65 * low <= energy <= high / 0.65, (energy, low, high))
+
+    def test_every_dish_has_its_own_permanent_id(self):
+        ids = [food.get('id') for food in search.read_foods()]
+        self.assertTrue(all(isinstance(id, int) and id > 0 for id in ids))
+        self.assertEqual(len(set(ids)), len(ids))
+
+    def test_no_two_dishes_with_same_name_brand_cooks_and_equipment(self):
+        keys = Counter((food["name"], food.get("brand"), tuple(food.get("cooks") or ()), food.get("equipment"))
+                       for food in search.read_foods())
+        self.assertEqual([key for key, count in keys.items() if count > 1], [])
+
+
 class GetConfidenceTest(unittest.TestCase):
     FULL = {"nutrients": {"energy": 1}, "vitamins": {"c": 1}, "minerals": {"k": 1}}
 
@@ -571,6 +605,28 @@ class GetConfidenceTest(unittest.TestCase):
         self.assertEqual(self.confidence("молоко 3.2%", name="молоко 2.5%"), 0.5)
         self.assertLess(self.confidence("кофе без сахара", name="кофе с сахаром"), self.confidence("кофе без сахара", name="кофе"))
 
+    def test_word_only_of_purpose_counts_little(self):
+        self.assertEqual(self.confidence("приправа для супа", name="приправа для супа"), 1.0)
+        self.assertEqual(self.confidence("для супа приправа", name="приправа для супа"), 1.0)
+        self.assertLess(self.confidence("суп", name="приправа для супа"), self.confidence("суп", name="суп по-турински"))
+        self.assertGreater(self.confidence("приправа суп", name="приправа для супа"), self.confidence("приправа суп", name="приправа"))
+
+    def test_without_allergen_or_sugar_is_met_by_data_and_named_is_better(self):
+        lactose = {"allergens": ["коровье молоко", "лактоза"]}
+        self.assertGreater(self.confidence("молоко без лактозы", name="кокосовое молоко"),
+                           self.confidence("молоко без лактозы", name="молоко", **lactose))
+        self.assertGreater(self.confidence("молоко без лактозы", name="безлактозное молоко"),
+                           self.confidence("молоко без лактозы", name="кокосовое молоко"))
+        sugar = {"nutrients": {"energy": 1, "free_sugar": 10.6}}
+        self.assertGreater(self.confidence("кола без сахара", name="кола", nutrients={"energy": 1, "free_sugar": 0}),
+                           self.confidence("кола без сахара", name="кола", **sugar))
+        self.assertEqual(self.confidence("кола без сахара", name="кола", nutrients={"energy": 1, "free_sugar": 0.001}),
+                         self.confidence("кола без сахара", name="кола", **sugar))  # неизвестно - не выполняет
+
+    def test_catalog_word_taken_for_function_word_is_kept(self):
+        self.assertLess(self.confidence("пиво", name="пиво эль"), 1.0)
+        self.assertEqual(self.confidence("эль", name="пиво эль"), self.confidence("пиво", name="пиво эль"))
+
     def test_more_complete_data_wins_among_same_dishes(self):
         partial = search.get_confidence(search.parse_foods("банан"), {"name": "банан", "nutrients": {"energy": 1}})
         self.assertAlmostEqual(partial, 1 - search.DATA_WEIGHT * 2 / 3)  # нет 2 из 3 разделов
@@ -582,17 +638,92 @@ class GetConfidenceTest(unittest.TestCase):
         self.assertAlmostEqual(search.get_confidence(search.parse_foods("банан"), food), 1 - search.DATA_WEIGHT * 2 / 3)
 
 
+class AmountTest(unittest.TestCase):
+    def parse(self, query):
+        rest, amount = search.parse_amount(query)
+        return search.tokenize(rest), amount and (amount["value"], amount["unit"])
+
+    def test_number_with_unit_before_or_after_name(self):
+        self.assertEqual(self.parse("200 г гречки"), (("гречки",), (200, "g")))
+        self.assertEqual(self.parse("гречка 200г"), (("гречка",), (200, "g")))
+        self.assertEqual(self.parse("0,5 л кефира"), (("кефира",), (0.5, "l")))
+        self.assertEqual(self.parse("яйца 3 шт"), (("яйца",), (3, "piece")))
+        self.assertEqual(self.parse("2 ч. л. сахара"), (("сахара",), (2, "tsp")))
+        self.assertEqual(self.parse("2 стакана молока"), (("молока",), (2, "cup")))
+
+    def test_serving_without_number_before_genitive_is_one(self):
+        self.assertEqual(self.parse("стакан молока"), (("молока",), (1, "cup")))
+        self.assertEqual(self.parse("кусок пиццы"), (("пиццы",), (1, "chunk")))  # кусок - не штука целиком
+        self.assertEqual(self.parse("большой стакан молока"), (("большой", "молока"), (1, "cup")))
+
+    def test_halves_fractions_and_number_words(self):
+        self.assertEqual(self.parse("полстакана молока"), (("молока",), (0.5, "cup")))
+        self.assertEqual(self.parse("пол-литра молока"), (("молока",), (0.5, "l")))
+        self.assertEqual(self.parse("1/2 стакана риса"), (("риса",), (0.5, "cup")))
+        self.assertEqual(self.parse("полтора литра воды"), (("воды",), (1.5, "l")))
+        self.assertEqual(self.parse("пара бананов"), (("бананов",), (2, "piece")))
+
+    def test_number_at_start_before_counted_word_is_pieces(self):
+        self.assertEqual(self.parse("2 яйца"), (("яйца",), (2, "piece")))
+        self.assertEqual(self.parse("5 пельменей"), (("пельменей",), (5, "piece")))
+        self.assertEqual(self.parse("1 банан"), (("банан",), (1, "piece")))
+
+    def test_numbers_and_serving_words_of_names_stay(self):
+        for query in ("кефир 2%", "кефир 2 %", "5 творог", "балтика 3", "7up", "4 сезона овощи", "яблочные дольки",
+                      "полба", "котлеты на пару", "водка 40 градусов", "картофельные дольки в кожуре",
+                      "пельмени горячая штучка с мясом", "чебупицца горячая штучка пепперони"):
+            self.assertEqual(self.parse(query), (search.tokenize(query), None), query)
+
+    def test_amount_after_preposition_is_of_other_food(self):
+        for query in ("печенье с кусочками шоколада", "чай с двумя ложками сахара", "йогурт с кусочками персика",
+                      "печенье, шоколадные кусочки, мягкое"):
+            self.assertIsNone(self.parse(query)[1], query)
+        self.assertEqual(self.parse("кофе с молоком 200 мл")[1], (200, "ml"))
+
+    def test_catalog_names_are_not_amounts(self):
+        # Названия, которые читаются как количество: «кусок курицы» - и запрос «кусок курицы»
+        amounts = {"кусок курицы", "ломтик энергии", "ломтики лосося", "салат дольки фруктов",
+                   "баренцев окинэль ломтики филе", "горбуша рыбная миля кусочки холодного копчения косичка"}
+        names = {name for food in search.load_foods()[0] for name in [food["name"], *(food.get("names") or [])]}
+        self.assertEqual({name for name in names if search.parse_amount(name)[1]}, amounts)
+
+    def test_grams_by_unit_and_sizes_of_food(self):
+        food = {"sizes": {"cup": 230, "piece": 60}}
+        self.assertEqual(search.amount_of({"value": 0.5, "unit": "kg"}, food), {"value": 500, "unit": "g", "grams": 500})
+        self.assertEqual(search.amount_of({"value": 240, "unit": "ml"}, food)["grams"], 230)  # плотность по стакану
+        self.assertEqual(search.amount_of({"value": 240, "unit": "ml"}, {})["grams"], 240)  # как вода
+        self.assertEqual(search.amount_of({"value": 2, "unit": "piece"}, food)["grams"], 120)
+        self.assertEqual(search.amount_of({"value": 1, "unit": "piece"}, {"sizes": {"middle": 466}})["grams"], 466)
+        self.assertIsNone(search.amount_of({"value": 1, "unit": "plate"}, food)["grams"])
+
+    def test_chunk_and_slice_are_not_whole_piece(self):
+        def grams(unit, sizes):
+            return search.amount_of({"value": 1, "unit": unit}, {"sizes": sizes})["grams"]
+        self.assertEqual(grams("chunk", {"piece": 275, "slice": 17.5}), 17.5)  # тостовый хлеб: ломоть, не буханка
+        self.assertEqual(grams("chunk", {"piece": 50}), 50)  # сыр
+        self.assertEqual(grams("chunk", {"middle": 174}), 174)  # пицца: порция
+        self.assertIsNone(grams("chunk", {"piece": 1500}))  # тушка курицы - целое
+        self.assertIsNone(grams("slice", {"piece": 130}))  # апельсин целиком - не долька
+        self.assertEqual(grams("slice", {"slice": 20, "piece": 600}), 20)
+
+    def test_counted_dish_without_piece_is_portions(self):
+        def grams(query):
+            food = search.search(query)
+            return food["name"], food["amount"]["grams"]
+        self.assertEqual(grams("2 борща"), ("борщ", 932))  # без piece штука - порция
+        self.assertEqual(grams("3 сырника"), ("сырники", 198))
+        name, weight = grams("5 пельменей")  # у пельменей порция - несколько штук: свой piece
+        self.assertEqual(name, "пельмени")
+        self.assertLess(weight, 100)
+
+    def test_amount_does_not_lower_confidence_and_is_returned(self):
+        food = search.search("200 г гречки")
+        self.assertEqual(food["confidence"], search.search("гречка")["confidence"])
+        self.assertEqual(food["amount"], {"value": 200, "unit": "g", "grams": 200})
+        self.assertNotIn("amount", search.search("гречка"))
+
+
 class QueryCleanupTest(unittest.TestCase):
-    def strip(self, query):
-        return ru.strip_servings(list(search.tokenize(query)))
-
-    def test_servings_before_genitive_and_their_numbers_are_dropped(self):
-        self.assertEqual(self.strip("2 стакана молока"), ["молока"])
-        self.assertEqual(self.strip("кусок пиццы"), ["пиццы"])
-
-    def test_serving_words_of_dish_names_stay(self):
-        self.assertEqual(self.strip("яблочные дольки"), ["яблочные", "дольки"])
-        self.assertEqual(self.strip("5 творог"), ["5", "творог"])
 
     def test_typos_are_corrected_to_nearest_frequent_catalog_word(self):
         self.assertEqual(search.correct_spelling("гричка на воде"), ["гречка на воде"])
@@ -612,6 +743,21 @@ class QueryCleanupTest(unittest.TestCase):
     def test_equally_close_words_are_all_kept(self):
         self.assertEqual(search.correct_word("толты"), ["торт", "тост", "тосты"])
         self.assertEqual(search.correct_spelling("хлеб толты"), ["хлеб торт", "хлеб тост", "хлеб тосты"])
+
+    def test_colloquial_word_becomes_usual_name_but_catalog_word_stays_first(self):
+        self.assertEqual(search.correct_word("пельмешки"), ["пельмени"])
+        self.assertEqual(search.correct_word("чайку"), ["чай"])  # любая форма
+        self.assertEqual(search.correct_spelling("бутер с сыром"), ["бутерброд с сыром"])
+        self.assertEqual(search.correct_word("котлетки"), ["котлетки", "котлета"])  # «свиные котлетки» в каталоге
+        self.assertEqual(search.search("котлетка")["name"], "котлета")
+        self.assertEqual(search.search("свиные котлетки")["name"], "свиные котлетки")
+
+    def test_colloquial_file_is_sorted_and_names_are_found(self):
+        table = search.read_table("colloquial")
+        self.assertEqual(list(table), sorted(table))
+        for word, name in table.items():
+            with self.subTest(word):
+                self.assertNotEqual(search.rank(name), [])
 
     def test_query_variants_are_limited(self):
         variants = search.correct_spelling("толты толты толты")

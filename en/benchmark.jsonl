@@ -183,16 +183,16 @@
 {"query": "potatoes, mashed", "tag": "order", "name": "^mashed potato(es)?$"}
 {"query": "salad caesar", "tag": "order", "name": "^caesar salad$"}
 {"query": "cheese cottage 5%", "tag": "order", "name": "^cottage cheese 5%$"}
-{"query": "a cup of coffee", "tag": "serving", "name": "^(black )?coffee$"}
-{"query": "glass of milk", "tag": "serving", "name": "^(whole |cow'?s )?milk($| \\d)"}
-{"query": "slice of bread", "tag": "serving", "name": "^(white |wheat )?bread$"}
-{"query": "bowl of rice", "tag": "serving", "name": "^(white )?rice$"}
-{"query": "piece of cake", "tag": "serving", "name": "^(sponge )?cake$"}
-{"query": "2 slices of pizza", "tag": "serving", "name": "^pizza$|^pizza, cheese"}
-{"query": "handful of almonds", "tag": "serving", "name": "^almonds?$"}
-{"query": "can of coke", "tag": "serving", "name": "^coca-cola$"}
-{"query": "bowl of borscht", "tag": "serving", "name": "^(classic |ukrainian )?borscht$"}
-{"query": "a cup of tea", "tag": "serving", "name": "^(black )?tea($|, brewed)"}
+{"query": "a cup of coffee", "tag": "quantity", "name": "^(black )?coffee$", "amount": {"value": 1, "unit": "cup"}, "grams": [150, 350]}
+{"query": "glass of milk", "tag": "quantity", "name": "^(whole |cow'?s )?milk($| \\d)", "amount": {"value": 1, "unit": "cup"}, "grams": [200, 260]}
+{"query": "slice of bread", "tag": "quantity", "name": "^(white |wheat )?bread$", "amount": {"value": 1, "unit": "slice"}, "grams": [15, 50]}
+{"query": "bowl of rice", "tag": "quantity", "name": "^(white )?rice$", "amount": {"value": 1, "unit": "plate"}, "grams": [150, 400]}
+{"query": "piece of cake", "tag": "quantity", "name": "^(sponge |medovik )?cake$", "amount": {"value": 1, "unit": "chunk"}, "grams": [60, 200]}
+{"query": "2 slices of pizza", "tag": "quantity", "name": "^pizza$|^pizza, cheese", "amount": {"value": 2, "unit": "slice"}, "grams": [150, 400]}
+{"query": "handful of almonds", "tag": "quantity", "name": "^almonds?$", "amount": {"value": 1, "unit": "handful"}, "grams": [15, 50]}
+{"query": "can of coke", "tag": "quantity", "name": "^coca-cola$", "amount": {"value": 1, "unit": "pack"}, "grams": [250, 500]}
+{"query": "bowl of borscht", "tag": "quantity", "name": "^(classic |ukrainian )?borscht$", "amount": {"value": 1, "unit": "plate"}, "grams": [250, 550]}
+{"query": "a cup of tea", "tag": "quantity", "name": "^(black )?tea($|, brewed)", "amount": {"value": 1, "unit": "cup"}, "grams": [150, 350]}
 {"query": "kvass", "tag": "russian", "name": "^(bread )?kvass$"}
 {"query": "blini", "tag": "russian", "name": "^(plain )?blini$"}
 {"query": "okroshka", "tag": "russian", "name": "^okroshka"}
@@ -211,3 +211,88 @@
 {"query": "soda", "tag": "synonym", "name": "soda|carbonated"}
 {"query": "garbanzo beans", "tag": "synonym", "name": "^(chickpeas?|garbanzo beans?)( \\(garbanzo beans\\))?$"}
 {"query": "bell pepper", "tag": "synonym", "name": "^(bell|sweet) peppers?$"}
+{"query": "2 eggs", "tag": "quantity", "name": "^(chicken egg|eggs)$", "amount": {"value": 2, "unit": "piece"}, "grams": [80, 140]}
+{"query": "two boiled eggs", "tag": "quantity", "name": "^chicken egg$", "amount": {"value": 2, "unit": "piece"}, "grams": [80, 140]}
+{"query": "200 g buckwheat", "tag": "quantity", "name": "^buckwheat", "amount": {"value": 200, "unit": "g"}, "grams": [200, 200]}
+{"query": "half an avocado", "tag": "quantity", "name": "^avocados?$", "amount": {"value": 0.5, "unit": "piece"}, "grams": [60, 120]}
+{"query": "3 tbsp olive oil", "tag": "quantity", "name": "^olive oil", "amount": {"value": 3, "unit": "tbsp"}, "grams": [36, 54]}
+{"query": "500 ml beer", "tag": "quantity", "name": "^(pale |light )?beer", "amount": {"value": 500, "unit": "ml"}, "grams": [490, 520]}
+{"query": "8 oz steak", "tag": "quantity", "name": "^(beef )?steak", "amount": {"value": 8, "unit": "oz"}, "grams": [226, 228]}
+{"query": "banana 120g", "tag": "quantity", "name": "^bananas?$", "amount": {"value": 120, "unit": "g"}, "grams": [120, 120]}
+{"query": "tablespoon of honey", "tag": "quantity", "name": "^honey$", "amount": {"value": 1, "unit": "tbsp"}, "grams": [15, 30]}
+{"query": "2 bananas", "tag": "quantity", "name": "^bananas?$", "amount": {"value": 2, "unit": "piece"}, "grams": [180, 320]}
+{"query": "half a cup of rice", "tag": "quantity", "name": "^(white )?rice$", "amount": {"value": 0.5, "unit": "cup"}, "grams": [70, 120]}
+{"query": "1 lb ground beef", "tag": "quantity", "name": "^ground beef", "amount": {"value": 1, "unit": "lb"}, "grams": [453, 454]}
+{"query": "piece of chicken", "tag": "quantity", "name": "^chicken$", "amount": {"value": 1, "unit": "chunk"}, "grams": [50, 250]}
+{"query": "piece of pizza", "tag": "quantity", "name": "pizza", "amount": {"value": 1, "unit": "chunk"}, "grams": [80, 250]}
+{"query": "slice of cheese", "tag": "quantity", "name": "^(hard )?cheese$", "amount": {"value": 1, "unit": "slice"}, "grams": [10, 40]}
+{"query": "a large glass of milk", "tag": "quantity", "name": "^(whole |cow'?s )?milk($| \\d)", "amount": {"value": 1, "unit": "cup"}, "grams": [200, 300]}
+{"query": "tea with two spoons of sugar", "tag": "quantity", "name": "^tea with sugar"}
+{"query": "8 grain buns", "tag": "quantity", "name": "^8 grain buns?$"}
+{"query": "spuds", "tag": "colloquial", "name": "^potatoes$"}
+{"query": "nuggies", "tag": "colloquial", "name": "^chicken nuggets$"}
+{"query": "oj", "tag": "colloquial", "name": "^orange juice$"}
+{"query": "mayo", "tag": "colloquial", "name": "^mayonnaise$"}
+{"query": "cuppa", "tag": "colloquial", "name": "^(black )?tea($|, brewed)"}
+{"query": "whisky", "tag": "colloquial", "name": "^whiskey"}
+{"query": "hotdog", "tag": "colloquial", "name": "^hot dog$"}
+{"query": "pb", "tag": "colloquial", "name": "^peanut butter$"}
+{"query": "mash", "tag": "colloquial", "name": "^mashed potatoes$"}
+{"query": "bubbly", "tag": "colloquial", "name": "^champagne"}
+{"query": "veggies", "tag": "colloquial", "name": "^vegetables$"}
+{"query": "lasagne", "tag": "colloquial", "name": "^lasagna"}
+{"query": "milk without lactose", "tag": "negation", "name": "lactose-free milk|milk, lactose-free"}
+{"query": "sugar free cola", "tag": "negation", "name": "coca-cola zero|cola zero|sugar-free cola"}
+{"query": "coffee without milk", "tag": "negation", "name": "^(black )?coffee$"}
+{"query": "beer", "tag": "general", "name": "^(pale beer)$"}
+{"query": "fillet", "tag": "general", "name": "^(chicken fillet)$"}
+{"query": "breast", "tag": "general", "name": "^(chicken breast)$"}
+{"query": "shashlik", "tag": "general", "name": "^(pork shashlik)$"}
+{"query": "flour", "tag": "general", "name": "^(first grade wheat flour)$"}
+{"query": "groats", "tag": "general", "name": "^(buckwheat)$"}
+{"query": "oats", "tag": "general", "name": "^(rolled oats)$"}
+{"query": "ribs", "tag": "general", "name": "^(pork ribs)$"}
+{"query": "tenderloin", "tag": "general", "name": "^(beef tenderloin)$"}
+{"query": "drumstick", "tag": "general", "name": "^(chicken drumstick)$"}
+{"query": "thigh", "tag": "general", "name": "^(chicken thighs)$"}
+{"query": "heart", "tag": "general", "name": "^(chicken heart)$"}
+{"query": "tongue", "tag": "general", "name": "^(beef tongue)$"}
+{"query": "shoulder", "tag": "general", "name": "^(pork shoulder)$"}
+{"query": "knuckle", "tag": "general", "name": "^(pork knuckle)$"}
+{"query": "neck", "tag": "general", "name": "^(pork neck)$"}
+{"query": "leg quarter", "tag": "general", "name": "^(chicken leg quarter)$"}
+{"query": "wiener", "tag": "general", "name": "^(meat wiener)$"}
+{"query": "broth", "tag": "general", "name": "^(chicken broth)$"}
+{"query": "kompot", "tag": "general", "name": "^(dried fruit kompot)$"}
+{"query": "nectar", "tag": "general", "name": "^(apple nectar)$"}
+{"query": "vinegar", "tag": "general", "name": "^(vinegar 3%)$"}
+{"query": "currants", "tag": "general", "name": "^(black currants)$"}
+{"query": "bran", "tag": "general", "name": "^(wheat bran)$"}
+{"query": "crispbread", "tag": "general", "name": "^(rye crispbread)$"}
+{"query": "stew", "tag": "general", "name": "^(vegetable stew)$"}
+{"query": "casserole", "tag": "general", "name": "^(cottage cheese casserole)$"}
+{"query": "goulash", "tag": "general", "name": "^(beef goulash)$"}
+{"query": "meatballs", "tag": "general", "name": "^((beef )?meatballs)$"}
+{"query": "brynza", "tag": "general", "name": "^(cow's milk brynza cheese 40%)$"}
+{"query": "cheddar", "tag": "general", "name": "^(cheddar cheese)$"}
+{"query": "plombir", "tag": "general", "name": "^(plombir ice cream)$"}
+{"query": "curd snack", "tag": "general", "name": "^(glazed curd snack)$"}
+{"query": "caesar", "tag": "general", "name": "^(caesar salad)$"}
+{"query": "flatbread", "tag": "general", "name": "^(wheat flatbread)$"}
+{"query": "cake", "tag": "general", "name": "^(medovik cake)$"}
+{"query": "candies", "tag": "general", "name": "^(chocolate candies)$"}
+{"query": "soup", "tag": "general", "name": "(^| )soups?($|[ ,])"}
+{"query": "sauce", "tag": "general", "name": "(^| )sauces?($|[ ,])"}
+{"query": "pie", "tag": "general", "name": "(^| )pies?($|[ ,])"}
+{"query": "waffles", "tag": "general", "name": "(^| )waffles?($|[ ,])"}
+{"query": "steak", "tag": "general", "name": "(^| )steaks?($|[ ,])"}
+{"query": "pudding", "tag": "general", "name": "(^| )puddings?($|[ ,])"}
+{"query": "roll", "tag": "general", "name": "(^| )rolls?($|[ ,])"}
+{"query": "dessert", "tag": "general", "name": "(^| )desserts?($|[ ,])"}
+{"query": "cocktail", "tag": "general", "name": "(^| )cocktails?($|[ ,])"}
+{"query": "syrup", "tag": "general", "name": "(^| )syrups?($|[ ,])"}
+{"query": "caramel", "tag": "general", "name": "(^| )caramels?($|[ ,])"}
+{"query": "liqueur", "tag": "general", "name": "(^| )liqueurs?($|[ ,])"}
+{"query": "dressing", "tag": "general", "name": "(^| )dressings?($|[ ,])"}
+{"query": "snack", "tag": "general", "name": "(^| )snacks?($|[ ,])"}
+{"query": "spices", "tag": "general", "name": "(^| )spices?($|[ ,])"}

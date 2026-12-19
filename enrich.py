@@ -1,6 +1,10 @@
-"""Дополнить состав блюд оценками для расчета полезности: недостающие поля - по похожим блюдам каталога,
-свободные сахара и добавленная соль - по правилам. Оценки помечаются у блюда списком estimated
-("fatty_acids.saturated", ...), настоящие значения не меняются (кроме натрия несоленых рецептов, см. HOME_SALT).
+"""Дополнить блюда метками, составом и весами порций.
+Метки по названию (label): kind - блюдо или продукт (kinds.py), спирт у спиртных напитков (alcohol.py, оценка),
+allergens - аллергены (allergens.py). Состав для расчета полезности: недостающие поля - по похожим блюдам каталога,
+свободные сахара и добавленная соль - по правилам. Веса порций (sizes) блюда без них - по похожим блюдам.
+Постоянный id - у новых блюд (numbered). Оценки помечаются у блюда списком estimated
+("fatty_acids.saturated", ...), настоящие значения не меняются (кроме натрия несоленых рецептов, см. HOME_SALT,
+и спирта, записанного в источнике как жир, см. alcohol.py).
 Дописываются только недостающие поля: чтобы пересчитать поле, удалите его у блюда (и из estimated).
 Запуск после изменения каталога: .venv/bin/python enrich.py"""
 import json
@@ -8,6 +12,9 @@ import re
 import statistics
 import sys
 
+import alcohol
+import allergens
+import kinds
 import search
 
 PLACEHOLDER = 0.001  # «неизвестно» в исходных данных
@@ -26,11 +33,29 @@ FIELDS = {
     ('minerals', 'fe'): None, ('vitamins', 'a'): 'energy', ('vitamins', 'c'): None, ('vitamins', 'e'): 'energy',
 }
 
+# Веса порций в граммах (sizes) у блюда без них - медиана настоящих весов соседей, если вес есть хотя бы
+# у SIZE_NEIGHBOURS_MIN из них и они расходятся не больше чем в SIZE_SPREAD раз (штука хлеба у одних - ломоть 80 г,
+# у других - буханка 600 г: такой медиане верить нельзя). Проверка на 2500 блюдах со скрытыми весами: в ±30% попадают
+# 87-94% мер и штучных весов (piece, cup, plate, tbsp, small; медиана каталога - 28-86%) и 57% обычной порции middle (36%)
+SIZES = ('middle', 'piece', 'cup', 'plate', 'tbsp', 'tsp', 'small', 'medium', 'large')
+SIZE_NEIGHBOURS_MIN = 2
+SIZE_SPREAD = 3
+SIZES_AFTER = ('sugars', 'amino_acids', 'fatty_acids', 'minerals', 'vitamins', 'nutrients', 'name')
+
+# Суп или напиток без соседей с весами - типичные веса вида: суп - тарелка 300 г и порция 320 (медиана настоящих порций
+# супов каталога); напиток - стакан 240 г (как вода, search.CUP_ML), порция 250, ложки 15 и 5 (сухие формы - не напитки)
+SOUP = re.compile(r'(^|\s)(суп|борщ|щи|солянка|уха|окрошка|рассольник|харчо|бульон|крем-суп|похлебка|шурпа|лагман|'
+                  r'свекольник)\b')
+DRINK = re.compile(r'^(сок|нектар|морс|компот|лимонад|вода|напиток|чай|кофе|пиво|вино|водка|коньяк|виски|ром|джин|'
+                   r'ликер|квас|кефир|молоко|ряженка|айран|тан|смузи|коктейль|какао|энергетик|кола|кока-кола)\b')
+NOT_DRINK = re.compile(r'порош|сух|зерн|молот|концентрат|сгущ|гранул|растворим|сублимир')
+TYPICAL_SIZES = ((SOUP, {'middle': 320, 'plate': 300}), (DRINK, {'middle': 250, 'cup': 240, 'tbsp': 15, 'tsp': 5}))
+
 # Свободные сахара (упрощенный метод Louie et al., 2015): у сладостей, напитков, соков, сиропов, выпечки и хлопьев
 # свободен весь сахар (у молочных - кроме лактозы), у молочных продуктов - сахар сверх лактозы, у хлеба - почти весь,
 # у остального (фрукты, овощи, крупы, мясо, рыба и блюда из них) свободных сахаров нет
 SWEET = re.compile(
-    r'сок|нектар|морс|компот|лимонад|кола\b|газирован|энергетическ|напиток|сироп|\bмед\b|\bмеда\b|медов|сахар|'
+    r'сок|нектар|морс(?!к)|компот|лимонад|кола\b|газирован|энергетическ|напиток|сироп|\bмед\b|\bмеда\b|медов|сахар|'
     r'рафинад|варень|джем|конфитюр|повидл|мармелад|зефир|пастил|халв|конфет|карамел|леденц|ирис|шоколад|батончик|'
     r'торт|пирожн|печенье|пряник|вафл|кекс|маффин|пончик|донат|круассан|чизкейк|десерт|пудинг|морожен|желе|сгущ|'
     r'глазир|глазур|топпинг|кетчуп|барбекю|терияки|хлопья|мюсли|гранол|сладк|засахар|цукат|в сиропе|nutella|нутелл|'
@@ -109,6 +134,24 @@ def estimate(food: dict, field: tuple, near: list[dict]):
     return 0.0 if result < 2 * PLACEHOLDER else round(result, 3 if result < 1 else 1)  # не путать с заглушкой
 
 
+def estimate_sizes(near: list[dict]) -> dict:
+    """Веса порций по соседям (см. SIZES): {ключ: граммы}."""
+    found = {}
+    for key in SIZES:
+        amounts = [amount for candidate in near if (amount := value(candidate, ('sizes', key))) is not None][:NEIGHBOURS]
+        if len(amounts) >= SIZE_NEIGHBOURS_MIN and max(amounts) <= SIZE_SPREAD * min(amounts):
+            found[key] = round(statistics.median(amounts), 1)
+    return found
+
+
+def typical_sizes(name: str) -> dict:
+    """Типичные веса порций супа или напитка (см. TYPICAL_SIZES), иначе {}."""
+    name = name.lower().replace('ё', 'е')
+    if NOT_DRINK.search(name) and not SOUP.search(name):
+        return {}
+    return next((dict(sizes) for pattern, sizes in TYPICAL_SIZES if pattern.search(name)), {})
+
+
 def free_sugar(name: str, sugar: float) -> float:
     name = SUGAR_PLANTS.sub(' ', name.lower().replace('ё', 'е'))
     if NO_SUGAR.search(name) and not SWEET.search(name.replace('без сахара', '')):
@@ -139,13 +182,61 @@ def unsalted_home_dish(food: dict, sodium: float, estimated: bool) -> bool:
                 and (estimated or not any(food.get(key) for key in ('brand', 'usda', 'off'))))
 
 
+def insert_after(food: dict, anchors: tuple, key: str, value) -> dict:
+    """Блюдо с новым полем сразу после первого из anchors, какое у него есть (порядок полей в каталоге постоянный)."""
+    anchor = next(name for name in anchors if name in food)
+    out = {}
+    for name, old in food.items():
+        out[name] = old
+        if name == anchor:
+            out[key] = value
+    return out
+
+
+def label(food: dict) -> dict:
+    """Блюдо с недостающими метками по названию: kind (после names или name), спирт напитка (оценка; спирт,
+    записанный как жир, переносится из жира) и allergens (после kind, names или name). Есть метка - не меняется."""
+    if 'kind' not in food and (kind := kinds.kind(food)):
+        food = insert_after(food, ('names', 'name'), 'kind', kind)
+    if found := alcohol.alcohol(food):
+        amount, moved, _ = found
+        nutrients = food.setdefault('nutrients', {})
+        nutrients['alcohol'] = round(amount, 1)
+        estimated = {*food.get('estimated', ()), 'nutrients.alcohol'}
+        if moved:
+            nutrients['fat'] = 0.0
+            for block, key in alcohol.MISFILED_FAT:  # оценки по ошибочному жиру
+                if f'{block}.{key}' in estimated and key in (food.get(block) or {}):
+                    food[block][key] = 0.0
+        food['estimated'] = sorted(estimated)
+    if 'allergens' not in food and (tags := allergens.allergens(food)):
+        food = insert_after(food, ('kind', 'names', 'name'), 'allergens', tags)
+    return food
+
+
+def numbered(foods: list[dict]) -> list[dict]:
+    """Блюда с постоянным id (первое поле): у новых, без id, - номера после наибольшего в каталоге, по порядку.
+    id не меняется при правках, а номер удаленного блюда не достается новому, пока есть блюдо с номером больше."""
+    next_id = max((food['id'] for food in foods if 'id' in food), default=0) + 1
+    result = []
+    for food in foods:
+        if 'id' not in food:
+            food, next_id = {'id': next_id, **food}, next_id + 1
+        result.append(food)
+    return result
+
+
 def enrich(food: dict) -> dict:
-    """Оценки недостающих полей блюда: {(раздел, поле): значение}."""
-    if not all(value(food, ('nutrients', key)) is not None for key in ('energy', 'protein', 'fat', 'carbohydrate')):
-        return {}
-    missing = [field for field in FIELDS if value(food, field, real=False) is None]
-    near = neighbours(food) if missing else []
+    """Оценки недостающих полей блюда: {(раздел, поле): значение}; веса порций - и без калорий и БЖУ."""
+    base = all(value(food, ('nutrients', key)) is not None for key in ('energy', 'protein', 'fat', 'carbohydrate'))
+    missing = [field for field in FIELDS if value(food, field, real=False) is None] if base else []
+    near = neighbours(food) if missing or not food.get('sizes') else []
     found = {field: amount for field in missing if (amount := estimate(food, field, near)) is not None}
+    if not food.get('sizes'):
+        sizes = estimate_sizes(near) or typical_sizes(food['name'])
+        found |= {('sizes', key): amount for key, amount in sizes.items()}
+    if not base:
+        return found
 
     sodium = found.get(('minerals', 'na'), value(food, ('minerals', 'na'), real=False))
     if value(food, ('nutrients', 'free_salt'), real=False) is None and sodium is not None:
@@ -161,12 +252,14 @@ def enrich(food: dict) -> dict:
 def main():
     if search.LANGUAGE != 'ru':
         sys.exit('правила - для русских названий: запуск без LANGUAGE или с LANGUAGE=ru')
-    foods = search.read_foods()
+    foods = numbered([label(food) for food in search.read_foods()])
     catalog = search.build_catalog(foods)
     search.load_foods = lambda: catalog  # соседи - по дополняемым данным, а не по старому catalog.pickle
     estimates = [enrich(food) for food in foods]
 
-    for food, found in zip(foods, estimates):
+    for i, (food, found) in enumerate(zip(foods, estimates)):
+        if any(block == 'sizes' for block, _ in found) and 'sizes' not in food:
+            food = foods[i] = insert_after(food, SIZES_AFTER, 'sizes', {})
         for (block, key), amount in found.items():
             food.setdefault(block, {})[key] = amount
         if found:
