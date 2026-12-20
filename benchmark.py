@@ -44,20 +44,22 @@ def split_of(text: str) -> str:
 
 def fits(rule: dict, food: dict) -> bool:
     name = normal(food['name'])
-    cooks = ' '.join([name, *(food.get('cooks') or []), food.get('equipment') or ''])
+    cooks = ' '.join([name, *food.get('cooks', []), food.get('equipment', '')])
     return bool(re.search(rule['name'], name)
-                and re.fullmatch(rule.get('brand', '.*'), food.get('brand') or '')
+                and re.fullmatch(rule.get('brand', '.*'), food.get('brand', ''))
                 and re.search(rule.get('cook', ''), cooks))
+
+
+def fits_any(rules: list[dict]):
+    return lambda food: any(fits(rule, food) for rule in rules)
 
 
 def manual_cases():
     with open(search.DIR / 'benchmark.jsonl', encoding='utf-8') as file:
         for line in file:
             case = json.loads(line)
-            rules = case.get('ok') or [case]
-            yield case['query'], case['tag'], with_amount(
-                case['query'], case.get('amount'), lambda food, rules=rules: any(fits(rule, food) for rule in rules),
-                case.get('grams'))
+            check = fits_any(case.get('ok', [case]))
+            yield case['query'], case['tag'], with_amount(case['query'], case.get('amount'), check, case.get('grams'))
 
 
 def with_amount(query: str, amount: dict | None, check, grams: list | None = None):
@@ -86,7 +88,7 @@ def dish_keys(food: dict) -> set:
     name = name_key(food['name'])
     if food.get('brand'):
         keys |= {name - name_key(food['brand']), name | name_key(food['brand'])}
-    for cook in food.get('cooks') or []:
+    for cook in food.get('cooks', []):
         keys.add(name | name_key(cook))
     if food.get('equipment'):
         keys.add(name | name_key(food['equipment']))
@@ -97,7 +99,7 @@ def same_name(key: frozenset, brand: str | None = None, cook: str | None = None,
     def check(food):
         return (key in dish_keys(food)
                 and (brand is None or food.get('brand') == brand)
-                and (cook is None or cook in (food.get('cooks') or []))
+                and (cook is None or cook in food.get('cooks', []))
                 and (equipment is None or food.get('equipment') == equipment))
     return check
 
@@ -114,6 +116,14 @@ def reverse_words(words: list[str]) -> str:
     return ' '.join(word for group in reversed(groups) for word in group)
 
 
+def phrases_of(table: str) -> dict:
+    """Фразы таблицы языка, как в файле (а не в начальной форме): {значение: [фразы]}."""
+    phrases = defaultdict(list)
+    for phrase, value in search.read_table(table).items():
+        phrases[value].append(phrase)
+    return phrases
+
+
 def typo(word: str, rng: random.Random) -> str:
     i = rng.randrange(1, len(word) - 1)
     letter = rng.choice(TYPO_LETTERS[search.LANGUAGE])
@@ -123,20 +133,12 @@ def typo(word: str, rng: random.Random) -> str:
 def synthetic_cases(split: str):
     """Запросы из случайных коротких (до 4 слов) названий каталога этой части."""
     foods = search.load_foods()[0]
-    brand_phrases, cook_phrases, equipment_phrases = defaultdict(list), defaultdict(list), defaultdict(list)
-    for phrase, brand in search.read_table('brands').items():  # фразы как в файле, а не в начальной форме
-        brand_phrases[brand].append(phrase)
-    for phrase, cook in search.read_table('cooks').items():
-        cook_phrases[cook].append(phrase)
-    if (search.DIR / 'equipment.json').exists():
-        for phrase, equipment in search.read_table('equipment').items():
-            equipment_phrases[equipment].append(phrase)
-
+    brand_phrases, cook_phrases, equipment_phrases = phrases_of('brands'), phrases_of('cooks'), phrases_of('equipment')
+    grams_phrases = phrases_of('units')['g']
     pool = sorted({food['name'] for food in foods if len(food['name'].split()) <= 4 and split_of(food['name']) == split})
     rng = random.Random(split)
     equipment_rng = random.Random(f'{split} equipment')  # свой: запросы остальных видов не зависят от оборудования
     amount_rng = random.Random(f'{split} quantity')
-    grams_phrases = [phrase for phrase, unit in search.read_table('units').items() if unit == 'g']
     chosen = set(rng.sample(pool, SYNTHETIC_DISHES))
     seen = set()
     for food in foods:
@@ -146,7 +148,7 @@ def synthetic_cases(split: str):
         seen.add(name)
         words, key = name.split(), name_key(name)
         yield name, 'name', same_name(key)
-        if food.get('names'):
+        if 'names' in food:
             alternative = rng.choice(food['names'])
             yield alternative, 'names', same_name(name_key(alternative))
         long = [i for i, word in enumerate(words) if len(word) >= 5 and word.isalpha()]
@@ -158,11 +160,11 @@ def synthetic_cases(split: str):
         phrases = [phrase for phrase in brand_phrases.get(food.get('brand'), []) if phrase not in normal(name)]
         if phrases:
             yield f'{name} {rng.choice(phrases)}', 'brand', same_name(key, brand=food['brand'])
-        cooks = [cook for cook in food.get('cooks') or [] if cook_phrases.get(cook)]
+        cooks = [cook for cook in food.get('cooks', []) if cook in cook_phrases]
         if cooks:
             cook = rng.choice(cooks)
             yield f'{rng.choice(cook_phrases[cook])} {name}', 'cook', same_name(key, cook=cook)
-        if equipment_phrases.get(food.get('equipment')):
+        if food.get('equipment') in equipment_phrases:
             phrase = equipment_rng.choice(equipment_phrases[food['equipment']])
             yield f'{name} {phrase}', 'equipment', same_name(key, equipment=food['equipment'])
         grams, phrase = amount_rng.choice(GRAMS), amount_rng.choice(grams_phrases)
@@ -182,6 +184,11 @@ def evaluate(cases) -> list[dict]:
     return results
 
 
+def is_right(result: dict) -> bool:
+    """Первое блюдо правильное."""
+    return result['right'][:1] == [0]
+
+
 def report(title: str, results: list[dict]):
     groups = defaultdict(list)
     for result in results:
@@ -191,7 +198,7 @@ def report(title: str, results: list[dict]):
     print(f"  {'':12} {'n':>5} {'точность':>9} {'в кандидатах':>13} {'ничего':>7}")
     for tag, group in groups.items():
         n = len(group)
-        top = sum(bool(r['right']) and r['right'][0] == 0 for r in group) / n
+        top = sum(map(is_right, group)) / n
         found = sum(bool(r['right']) for r in group) / n
         empty = sum(not r['candidates'] for r in group) / n
         print(f'  {tag:12} {n:5} {top:9.1%} {found:13.1%} {empty:7.1%}')
@@ -203,13 +210,13 @@ def report(title: str, results: list[dict]):
 def describe(food: dict | None) -> str:
     if not food:
         return '-'
-    cooks = ', '.join([*(food.get('cooks') or []), *([f"[{food['equipment']}]"] if food.get('equipment') else [])])
-    return f"{food['name']} | {food.get('brand') or ''} | {cooks} ({food['confidence']:.2f})"
+    cooks = ', '.join([*food.get('cooks', []), *([f"[{food['equipment']}]"] if 'equipment' in food else [])])
+    return f"{food['name']} | {food.get('brand', '')} | {cooks} ({food['confidence']:.2f})"
 
 
 def failures(results: list[dict]):
     for r in results:
-        if r['right'] and r['right'][0] == 0:
+        if is_right(r):
             continue
         got = describe(r['candidates'][0] if r['candidates'] else None)
         if r['candidates'] and r['amount']:

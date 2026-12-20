@@ -199,89 +199,90 @@ def components_after_with(name: str) -> bool:
 
 def by_head(food: dict, name: str, head: str, ids: bool) -> tuple[bool, str]:
     """(блюдо ли, причина)."""
-    brand, cooks = food.get('brand'), set(food.get('cooks') or [])
+    brand, cooks = food.get('brand'), set(food.get('cooks', []))
     whole, start = forms(head), first_part(head)
 
     # особые слова
     if start & {'салат', 'салатик'}:
         return not LETTUCE.search(name) or bool(re.search(r'\b(с|со|из)\b', name)), 'салат'
-    if start & {'паста'}:
+    if 'паста' in start:
         if re.search(r'\bс .*(фрикадел|сосис|мясн|говядин|курин|фарш)', name) and not re.search(r'для |детск', name):
             return True, 'паста'
         return (bool(re.search(r'карбонар|болонь|болоне|альфредо|примавер|арабьят|путтанеск|наполетан|аматрич|песто|'
                                r' с | со |в .*соусе', name)) and not SPREAD.search(name)
                 and not re.search(r'брускетт|для |муки|сух|краб', name)), 'паста'
-    if start & {'пюре'} or head in ('картофель-пюре', 'картошка-пюре'):
+    if 'пюре' in start or head in ('картофель-пюре', 'картошка-пюре'):
         baby = brand in BABY or re.search(r'детск|для детей|месяц', name)
         veg = re.search(r'картоф|картош|горох|горош|\bнут|чечевиц|фасол|бобов|из бобов', name)
         return bool(veg and not baby and not INSTANT.search(name)), 'пюре'
-    if start & {'каша'}:
+    if 'каша' in start:
         return not (brand in BABY or INSTANT.search(name) or re.search(r'детск|моментальн|смесь|для детей', name)), 'каша'
-    if start & {'кашка'}:
+    if 'кашка' in start:
         return False, 'кашка'
-    if start & {'икра'}:
+    if 'икра' in start:
         return bool(re.search(r'кабачк|баклажан|грибн|свекольн|морков|овощн|тыквен|фасолев|перечн|томатн|из (баклажан|'
                               r'кабач|свекл|гриб|морков|тыкв|фасол|перц|овощ)', name)), 'икра'
-    if start & {'десерт'}:
+    if 'десерт' in start:
         if re.search(r'мороженое|макфлур|маффин|рожок|киндер|трубочк|[a-z]', name):
             return False, 'десерт'
         if brand or ids:
             return bool(re.search(r'пирожок|брауни|пирог|торт|чизкейк', name)), 'десерт'
         return True, 'десерт'
-    if start & {'тарталетка'}:
+    if 'тарталетка' in start:
         return not re.search(r'для |^тарталетки( песочные| вафельные)?$', name), 'тарталетка'
     if start & {'рулет', 'рулетик', 'мини-рулет'}:
         return not re.search(r'вафел|мини-рулет', name), 'рулет'
-    if start & {'палочка'}:
+    if 'палочка' in start:
         return bool(re.search(r'рыбн|куриные|мясн', name)), 'палочка'
-    if start & {'шарик'}:
+    if 'шарик' in start:
         return bool(re.search(r'картофельн|горячие сырные|мясн|рыбн|куриные|творожн', name)), 'шарик'
-    if start & {'гнездо'}:
+    if 'гнездо' in start:
         return bool(re.search(r'фарш|мяс| с ', name)), 'гнездо'
-    if start & {'улитка'}:
+    if 'улитка' in start:
         return bool(re.search(r'курин|мясн|фарш|рыбн', name)), 'улитка'
-    if start & {'завтрак'}:
+    if 'завтрак' in start:
         return (brand in FASTFOOD or bool(re.search(r'яйц|яич|омлет|бекон|сосиск|блин|сырник|запеканк', name))), 'завтрак'
-    if start & {'лапша'} and re.search(r'^лапша куриная|^куриная лапша|^лапша по-домашнему', name) \
+    if 'лапша' in start and re.search(r'^лапша куриная|^куриная лапша|^лапша по-домашнему', name) \
             and brand != 'роллтон' and not INSTANT.search(name):
         return True, 'лапша'
-    if start & {'лапша'} or head == 'рамен-лапша':
+    if 'лапша' in start or head == 'рамен-лапша':
         if brand == 'роллтон' or INSTANT.search(name) or re.search(r'обогащен|шебекин|рамен-лапша', name):
             return False, 'лапша'
         return (components_after_with(name) or bool(re.search(r'\bwok\b|\bвок\b|по-|суп|лагман|удон с|соба с', name))
                 and not cooks & PRESERVED), 'лапша'
     if start & {'сэндвич', 'сандвич'}:
         return not re.search(r'вафел|морожен|печень', name), 'сэндвич'
-    if start & {'чили'}:
+    if 'чили' in start:
         return not re.search(r'паста|перец|соус|порош|хлопья|молот', name), 'чили'
     if start & {'шейк', 'шейка'}:
         if re.search(r'\bшейк[аи]\b', name):  # свиная шейка
             return (components_after_with(name) and not cooks & PRESERVED), 'шейка'
         return not (brand or ids), 'шейк'
-    if start & {'квас'}:
+    if 'квас' in start:
         return 'домашн' in name and not (brand or ids), 'квас'
-    if start & {'цезарь'}:
+    if 'цезарь' in start:
         return not re.search(r'^цезарь соус|соус цезарь', name), 'цезарь'
     if start & {'корзинка', 'корзиночка'}:
         return 'мармелад' not in name, 'корзинка'
     if start & {'гренки', 'гренка'}:
         return bool(re.search(r'по-французски|омлет|\b(с|со) ', name)
                     and not re.search(r'чесноком|брынзой|вкус|аромат|\[', name)), 'гренки'
-    if start & {'тортилья'}:
+    if 'тортилья' in start:
         return bool(re.search(r'картофельн|испанск|омлет', name) or components_after_with(name)), 'тортилья'
-    if start & {'смесь'} and re.search(r'^овощная смесь .*(жаркое|рагу|салат|плов|ризотто|паэлья|рататуй|лечо|гарнир)', name):
+    if 'смесь' in start and re.search(r'^овощная смесь .*(жаркое|рагу|салат|плов|ризотто|паэлья|рататуй|лечо|гарнир)', name):
         return True, 'овощная смесь'
-    if start & {'эскалоп'}:
+    if 'эскалоп' in start:
         return 'картоф' in name, 'эскалоп'
     if start & {'каннеллони', 'канеллони'}:
         return 'фарширован' in name or ' с ' in name, 'каннеллони'
 
-    last = {head.split('-')[-1], lemma(head.split('-')[-1])}
+    tail = head.split('-')[-1]
+    last = {tail, lemma(tail)}
     if brand in FASTFOOD and re.search(r'\bролл|бургер|твистер|сэндвич|наггетс|макмаффин|баскет|\bбокс\b|\bпита\b|'
                                        r'\bчикен\b|\bсаб\b|\bпицц', name) and not start & DRINK:
         return True, 'фастфуд'
     if {head, lemma(head)} & DISH or (start & DISH and not start & PRODUCT and not ('-' in head and last & PRODUCT)):
-        if start & {'гарнир'} and re.search(r'^гарнир$', name):
+        if 'гарнир' in start and re.search(r'^гарнир$', name):
             return True, 'гарнир'
         return True, 'слово блюда'
     if start & DRINK:
@@ -338,8 +339,7 @@ def classify(food: dict) -> tuple[bool, str, str]:
     """(блюдо ли, причина, главное слово) - причина и главное слово для разбора ошибок."""
     name = food['name'].lower().replace('ё', 'е')
     head = head_word(name)
-    ids = bool(food.get('usda') or food.get('off'))
-    dish, reason = by_head(food, name, head, ids)
+    dish, reason = by_head(food, name, head, ids='usda' in food or 'off' in food)
     return dish, reason, head
 
 

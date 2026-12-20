@@ -43,6 +43,9 @@ NUMBER_WORDS = {'один': 1, 'два': 2, 'три': 3, 'четыре': 4, 'п�
 # Половина, слитная с единицей: «полстакана», «пол-литра», «поллитра», «полкило»
 HALF_PREFIX = 'пол'
 
+# Артиклей нет (в английском артикль после числа - часть количества: «half a cup»)
+ARTICLES = set()
+
 # Латиница в названиях каталога сравнивается с кириллицей запроса после транслитерации: «киндер» = kinder, «зеро» = zero
 TRANSLIT = str.maketrans({
     'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'e', 'ж': 'zh', 'з': 'z', 'и': 'i', 'й': 'y', 'к': 'k',
@@ -77,7 +80,7 @@ def normal_tokens(tokens: list[str]) -> list[str]:
     «безлактозное» -> «без», «лактоза»; остальные - как есть."""
     normal = []
     for token in tokens:
-        stem = token.startswith('без') and next((stem for stem in NEGATED_STEMS if token.startswith('без' + stem)), None)
+        stem = next((stem for stem in NEGATED_STEMS if token.startswith('без' + stem)), None)
         normal += ['без', NEGATED_STEMS[stem]] if stem else [token]
     return normal
 
@@ -92,9 +95,10 @@ def is_measured(tokens: list[str], i: int) -> bool:
 def is_counted(number: float, tokens: list[str], i: int) -> bool:
     """Слово после числа (токен i) - то, что считают: падеж по числу - «1 яйцо», «2 яйца», «5 яиц», «пол яблока»;
     у слова без единственного числа после 2-4 - и именительный: «3 тефтели»; но не «5 творог» (творог 5%)."""
-    whole = number == int(number)
-    one = whole and int(number) % 10 == 1 and int(number) % 100 != 11
-    few = whole and int(number) % 10 in (2, 3, 4) and int(number) % 100 not in (12, 13, 14)
+    n = int(number)
+    whole = number == n
+    one = whole and n % 10 == 1 and n % 100 != 11
+    few = whole and n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14)
     cases = {'nomn', 'accs'} if one else {'gent'}
     return any(parse.tag.case in cases or few and 'Pltm' in parse.tag and parse.tag.case in ('nomn', 'accs')
                for parse in MORPH.parse(tokens[i]))

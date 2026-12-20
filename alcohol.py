@@ -64,8 +64,9 @@ MISFILED_FAT = ('fatty_acids', 'saturated'), ('nutrients', 'fat_trans')  # оц�
 
 
 def number(food, key):
-    v = (food.get('nutrients') or {}).get(key)
-    return v if isinstance(v, (int, float)) and v != 0.001 else 0.0
+    """Значение nutrients или 0, если его нет или оно неизвестно (0.001)."""
+    v = food.get('nutrients', {}).get(key, 0)
+    return 0.0 if v == 0.001 else v
 
 
 def kind_of(name):
@@ -78,32 +79,29 @@ def kind_of(name):
 def alcohol(food: dict) -> tuple[float, bool, str] | None:
     """(граммы спирта, перенесен ли жир, как найдено) или None, если это не спиртной напиток
     или спирт у него уже есть."""
-    name = food['name']
-    nutrients = food.get('nutrients') or {}
-    if 'alcohol' in nutrients and nutrients['alcohol'] != 0.001 or NOT_DRINK.search(name) or food.get('brand') in (
-            'макдоналдс',) and not kind_of(name):
+    name, brand = food['name'], food.get('brand')
+    kind, recipe, non_alcoholic = kind_of(name), RECIPES.search(name), NON_ALCOHOLIC.search(name)
+    known = food.get('nutrients', {}).get('alcohol', 0.001) != 0.001  # спирт уже есть, и 0 у безалкогольных
+    if known or NOT_DRINK.search(name) or not (recipe or kind or non_alcoholic):
         return None
-    recipe = bool(RECIPES.search(name))
-    kind = kind_of(name)
-    if not (recipe or kind or NON_ALCOHOLIC.search(name)):
-        return None
-    if food.get('brand') in ('kfc', 'макдоналдс') and recipe:
+    if brand in ('kfc', 'макдоналдс') and recipe or brand == 'макдоналдс' and not kind:
         return None  # мохито, пунши, дайкири фастфуда - лимонады
     energy, protein, fat, carbs = (number(food, k) for k in ('energy', 'protein', 'fat', 'carbohydrate'))
     rest = (energy - 4 * protein - 9 * fat - 4 * carbs) / 7
     moved = abs(rest) <= 1 and fat >= 0.5 and not CREAM.search(name)
     if moved:
         rest = fat * 9 / 7
-    if NON_ALCOHOLIC.search(name):
+    if non_alcoholic:
         return (grams(0.5, carbs) if 'пиво' in name else 0.0), moved, 'безалкогольный'
     if m := re.search(r'(\d+(?:[.,]\d+)?)\s*(%|градус)', name):
         return grams(float(m[1].replace(',', '.')), carbs), moved, f'крепость в названии {m[1]}%'
     for brand, abv in {**LIQUEURS, **BRANDS}.items():
         if brand in name:
             return grams(abv, carbs), moved, f'крепость {brand} {abv}%'
-    if recipe and not kind or recipe and 'глинтвейн' in name:
+    if recipe and (not kind or 'глинтвейн' in name):
         return (rest, moved, 'по энергии рецепта') if rest >= 1.5 else None
     typical, low, high = kind
-    if rest > 0 and low <= abv_of(rest, carbs) <= high:
-        return rest, moved, f'по энергии ({abv_of(rest, carbs):.1f}%)'
+    abv = abv_of(rest, carbs) if rest > 0 else 0
+    if rest > 0 and low <= abv <= high:
+        return rest, moved, f'по энергии ({abv:.1f}%)'
     return grams(typical, carbs), moved, f'обычная крепость {typical}%'

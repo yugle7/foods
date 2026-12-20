@@ -99,7 +99,6 @@ COOK_MISSING = 0.7
 COOK_PLAIN = 0.99
 COOK_EXTRA = 0.98
 COOK_RAW = 0.97
-PLAIN_COOKS = getattr(LANG, 'PLAIN_COOKS', set())
 
 # Продукт, который едят приготовленным (по составу в 100 г): мясо, рыба, морепродукты, яйца - белка не меньше
 # RAW_PROTEIN г и не меньше RAW_PROTEIN_SHARE энергии (не шпинат: 3 г); сухие крупы, бобовые, макароны, мука - воды
@@ -121,8 +120,6 @@ EQUIPMENT_EXTRA = 0.99
 # этих слов нет: аллергена X нет в allergens (LANG.FREE_FROM) или, для «без сахара» (LANG.SUGAR_WORDS), добавленного
 # сахара (nutrients.free_sugar) не больше SUGAR_FREE г в 100 г. «кола без сахара» -> «кола лайт»; названное в блюде
 # лучше: «молоко без лактозы» -> безлактозное молоко, а не кокосовое
-FREE_FROM = getattr(LANG, 'FREE_FROM', {})
-SUGAR_WORDS = getattr(LANG, 'SUGAR_WORDS', set())
 SUGAR_FREE = 0.5
 FREE_FROM_WORD = 0.9
 UNKNOWN = 0.001  # значение «неизвестно» в данных каталога
@@ -152,21 +149,20 @@ def tokenize(text: str) -> tuple:
     return tuple(LANG.normal_tokens([token.replace(',', '.') for token in TOKEN_RE.findall(normalize(text))]))
 
 
-# Слова, которые остаются при следующем слове: отрицания и назначение (в языке без назначения - только отрицания)
-PURPOSE_WORDS = getattr(LANG, 'PURPOSE_WORDS', set())
-ATTACHED_WORDS = LANG.NEGATIONS | PURPOSE_WORDS
+# Слова, которые остаются при следующем слове: отрицания и назначение
+ATTACHED_WORDS = LANG.NEGATIONS | LANG.PURPOSE_WORDS
 
 
 def name_words(tokens: list[str]) -> list[str]:
     """Слова названия: начальные формы без служебных слов и повторов, отрицание и назначение при следующем слове,
     по алфавиту. «кофе без сахара» -> ["без сахар", "кофе"]; «приправа для супа» -> ["для суп", "приправа"]."""
-    words, negation = set(), None
+    words, attached = set(), ''
     for token in tokens:
         if token in ATTACHED_WORDS:
-            negation = token
+            attached = token + ' '
         elif not LANG.is_function_word(token):
-            words.add(f'{negation} {LANG.lemma(token)}' if negation else LANG.lemma(token))
-            negation = None
+            words.add(attached + LANG.lemma(token))
+            attached = ''
     return sorted(words)
 
 
@@ -182,14 +178,9 @@ def compile_names(tokens: list[str]) -> dict:
     Слова - как в name_words; вариант - подмножество слов (отброшено не больше NAME_MAX_DROPPED),
     confidence - доля оставшихся слов: «суп с грибами» -> {"гриб суп": 1, "гриб": 0.5, "суп": 0.5}."""
     words = name_words(tokens)
-
-    dst = {}
     smallest = max(len(words) - NAME_MAX_DROPPED, 1)
-    for size in range(len(words), smallest - 1, -1):
-        for combination in combinations(words, size):
-            dst[' '.join(combination)] = size / len(words)
-
-    return dst
+    return {' '.join(combination): size / len(words)
+            for size in range(len(words), smallest - 1, -1) for combination in combinations(words, size)}
 
 
 # ---------------------------------------------------------------------------
@@ -201,42 +192,42 @@ def read_table(name: str) -> dict:
     return json.loads((DIR / f'{name}.json').read_text(encoding='utf-8'))
 
 
+def lemma_table(name: str) -> dict:
+    """Таблица языка с фразами в начальной форме: {слова фразы в начальной форме: значение}."""
+    return {' '.join(map(LANG.lemma, tokenize(phrase))): value for phrase, value in read_table(name).items()}
+
+
 # Бренды запроса: {слова бренда: бренд, как он записан в каталоге}; фразы файла - в токенах запроса (см. tokenize)
 BRANDS = {' '.join(tokenize(phrase)): brand for phrase, brand in read_table('brands').items()}
 BRAND_WORDS = {word for phrase in BRANDS for word in phrase.split()}
 
-# Способы приготовления запроса: {слова фразы в начальной форме: один этап из cooks каталога}; фразы файла - в любой
-# форме: «жареная», «жареные» -> "жареный": "жареное"; «на пару» -> "на пара": "на пару"
-COOKS = {' '.join(map(LANG.lemma, tokenize(phrase))): cook for phrase, cook in read_table('cooks').items()}
+# Способы приготовления запроса: {фраза: один этап из cooks каталога}; фразы файла - в любой форме:
+# «жареная», «жареные» -> "жареный": "жареное"; «на пару» -> "на пара": "на пару"
+COOKS = lemma_table('cooks')
 
-# Оборудование запроса - так же: {слова фразы в начальной форме: equipment каталога}; «в духовке» -> "в духовка":
-# "духовка". Способ и оборудование - разные фразы: «жареная на гриле» -> жареное + гриль. Нет таблицы - нет оборудования
-EQUIPMENT = ({' '.join(map(LANG.lemma, tokenize(phrase))): equipment
-              for phrase, equipment in read_table('equipment').items()} if (DIR / 'equipment.json').exists() else {})
+# Оборудование запроса - так же: {фраза: equipment каталога}; «в духовке» -> "в духовка": "духовка".
+# Способ и оборудование - разные фразы: «жареная на гриле» -> жареное + гриль
+EQUIPMENT = lemma_table('equipment')
 
-# Единицы количества запроса - так же: {слова фразы в начальной форме: единица}; «стакана» -> "стакан": "cup",
-# «ч. л.» -> "ч л": "tsp". Нет таблицы - количество не разбирается
-UNITS = ({' '.join(map(LANG.lemma, tokenize(phrase))): unit
-          for phrase, unit in read_table('units').items()} if (DIR / 'units.json').exists() else {})
-UNIT_WORDS_MAX = max((len(phrase.split()) for phrase in UNITS), default=0)
+# Единицы количества запроса - так же: {фраза: единица}; «стакана» -> "стакан": "cup", «ч. л.» -> "ч л": "tsp"
+UNITS = lemma_table('units')
+UNIT_WORDS_MAX = max(len(phrase.split()) for phrase in UNITS)
 
 # Разговорные слова запроса: {слово как в файле и в начальной форме: обычное название}; заменяются, как исправленная
-# опечатка (correct_word): «пельмешки» -> «пельмени», «чайку» -> «чай». Нет таблицы - нет замен
-COLLOQUIAL = ({form: name for word, name in read_table('colloquial').items() for form in (word, LANG.lemma(word))}
-              if (DIR / 'colloquial.json').exists() else {})
+# опечатка (correct_word): «пельмешки» -> «пельмени», «чайку» -> «чай»
+COLLOQUIAL = {form: name for word, name in read_table('colloquial').items() for form in (word, LANG.lemma(word))}
 
 
 def find_phrases(words: list[str], table: dict) -> list:
     """Найти фразы таблицы в словах (слова фразы подряд и целиком).
     Список пар (set индексов слов фразы, значение из таблицы), первая - «ничего» (set(), None)."""
-    dst = [(set(), None)]
+    found = [(set(), None)]
     for start in range(len(words)):
         for end in range(start + 1, len(words) + 1):
             value = table.get(' '.join(words[start:end]))
             if value:
-                dst.append((set(range(start, end)), value))
-
-    return dst
+                found.append((set(range(start, end)), value))
+    return found
 
 
 def find_brands(tokens: list[str]) -> list:
@@ -246,12 +237,12 @@ def find_brands(tokens: list[str]) -> list:
 
 def find_cooks(tokens: list[str]) -> list:
     """Способы приготовления в токенах запроса (этап из cooks каталога), слова в любой форме: «жареная» -> жареное."""
-    return find_phrases([LANG.lemma(token) for token in tokens], COOKS)
+    return find_phrases(list(map(LANG.lemma, tokens)), COOKS)
 
 
 def find_equipment(tokens: list[str]) -> list:
     """Оборудование в токенах запроса (equipment каталога), слова в любой форме: «в мультиварке» -> мультиварка."""
-    return find_phrases([LANG.lemma(token) for token in tokens], EQUIPMENT)
+    return find_phrases(list(map(LANG.lemma, tokens)), EQUIPMENT)
 
 
 # Количество: токены запроса до normalize - числа (дробные, «1/2»), слова и % (число с % - часть названия)
@@ -259,9 +250,6 @@ AMOUNT_TOKEN_RE = re.compile(r'\d+(?:[.,]\d+)?(?:/\d+)?|[^\W\d_]+|%')
 
 # Единицы ответа: кг, л, унции и фунты - в г и мл
 UNIT_SCALE = {'kg': ('g', 1000), 'l': ('ml', 1000), 'oz': ('g', 28.35), 'lb': ('g', 453.6), 'fl oz': ('ml', 29.57)}
-
-# Артикль между числом и единицей или тем, что считают, - часть количества (en): «half a cup», «half an apple»
-ARTICLES = getattr(LANG, 'ARTICLES', set())
 
 # Вес единицы у блюда - первое из полей sizes, какое у него есть (вес в граммах). Миллилитры - по плотности:
 # sizes.cup - вес стакана в CUP_ML мл, без него - как у воды. Штука (piece) - целое: яйцо, банан, курица; без piece -
@@ -281,10 +269,12 @@ CUP_ML = 240
 
 def number_value(token: str) -> float | None:
     """Число запроса: «200», «0,5», «1/2» или словом (LANG.NUMBER_WORDS): «две», «полтора»; иначе None."""
-    if token[0].isdigit():
-        top, slash, bottom = token.replace(',', '.').partition('/')
-        return float(top) / int(bottom) if slash and int(bottom) else None if slash else float(top)
-    return LANG.NUMBER_WORDS.get(LANG.lemma(token))
+    if not token[0].isdigit():
+        return LANG.NUMBER_WORDS.get(LANG.lemma(token))
+    top, _, bottom = token.replace(',', '.').partition('/')
+    if not bottom:
+        return float(top)
+    return float(top) / int(bottom) if int(bottom) else None
 
 
 def find_unit(words: list[str], start: int) -> tuple[int, str | None]:
@@ -305,9 +295,13 @@ def amount_text(text: str) -> str:
 @lru_cache(maxsize=None)
 def numbered_names() -> set[str]:
     """Первые два слова названий каталога, которые начинаются числом: «8 grain» (8 grain buns), «9 унцевый»."""
-    names = (name for food in load_foods()[0] for name in [food['name'], *(food.get('names') or [])])
-    return {' '.join(words[:2]) for words in (AMOUNT_TOKEN_RE.findall(amount_text(name)) for name in names)
-            if words and (words[0][0].isdigit() or words[0] in LANG.NUMBER_WORDS)}
+    found = set()
+    for food in load_foods()[0]:
+        for name in [food['name'], *food.get('names', [])]:
+            words = AMOUNT_TOKEN_RE.findall(amount_text(name))
+            if words and (words[0][0].isdigit() or words[0] in LANG.NUMBER_WORDS):
+                found.add(' '.join(words[:2]))
+    return found
 
 
 def in_brand(words: list[str], i: int) -> bool:
@@ -323,6 +317,37 @@ def word_end(text: str, matches: list, i: int) -> int:
     return i
 
 
+def amount_at(text: str, matches: list, words: list[str], i: int) -> tuple | None:
+    """Количество, которое начинается словом i: (начало, конец, число, единица) - число None у единицы без числа
+    (см. parse_amount) - или None."""
+    word, number = words[i], number_value(words[i])
+    if number is not None:
+        next_word = words[i + 1] if i + 1 < len(words) else ''
+        if next_word == '%':
+            return None
+        after = i + 1 + (next_word in LANG.ARTICLES)  # артикль - часть количества: «half a cup», «half an apple»
+        size, unit = find_unit(words, after)
+        if unit:
+            return i, after + size, number, unit
+        if (i == 0 and after < len(words) and words[after].isalpha() and matches[0].end() < matches[1].start()
+                and not LANG.is_function_word(words[after])
+                and LANG.is_counted(number, words, word_end(text, matches, after))
+                and not in_brand(words, 0) and ' '.join(words[:2]) not in numbered_names()):
+            return 0, after, number, 'piece'
+    half = LANG.HALF_PREFIX
+    if half and word.startswith(half) and len(word) > len(half):
+        unit = find_unit([word[len(half):]], 0)[1]
+        if unit:
+            return i, i + 1, 0.5, unit
+    size, unit = find_unit(words, i)
+    if (unit and len(word) >= 3 and word.isalpha() and LANG.is_measured(words, i + size - 1)
+            and text[matches[i + size - 1].end():matches[i + size].start()].isspace()  # не «кусочки, мягкое»
+            and (not i or words[i - 1] in LANG.ARTICLES or not LANG.is_function_word(words[i - 1]))  # «и кусочками»
+            and not in_brand(words, i)):
+        return i, i + size, None, unit
+    return None
+
+
 def parse_amount(query: str) -> tuple[str, dict | None]:
     """Количество в запросе (первое): запрос без него и {'value': число, 'unit': единица units.json} или None.
     - число с единицей до или после названия: «200 г гречки», «гречка 200г», «2 стакана молока», «полстакана»;
@@ -332,50 +357,25 @@ def parse_amount(query: str) -> tuple[str, dict | None]:
     бренда («4 сезона») или названия каталога («8 grain buns»), перед словом не в том падеже («5 творог»). Единица и
     число после предлога - количество другого: «печенье с кусочками шоколада», «чай с двумя ложками сахара». Единица
     без числа - только если в запросе нет числа с единицей: «ломтики филе 50 г» - 50 г."""
-    if not UNITS:
-        return query, None
     text = amount_text(query)
     matches = list(AMOUNT_TOKEN_RE.finditer(text))
     words = [match[0] for match in matches]
     other = 0  # конец количества другого (после предлога): его слова - не количество
     alone = None  # первая единица без числа
-    for i, word in enumerate(words):
-        if i < other:
+    for i in range(len(words)):
+        found = i >= other and amount_at(text, matches, words, i)
+        if not found:
             continue
-        number = number_value(word) if word != '%' else None
-        if number is not None and i + 1 < len(words) and words[i + 1] == '%':
+        start, end, value, unit = found
+        if value is None and alone:
             continue
-        skip = int(number is not None and i + 1 < len(words) and words[i + 1] in ARTICLES)
-        size, unit = find_unit(words, i + 1 + skip) if number is not None else (0, None)
-        after = words[i + 1 + skip] if i + 1 + skip < len(words) else ''
-        if unit:
-            span, value = (i, i + 1 + skip + size), number
-        elif (number is not None and i == 0 and after.isalpha() and matches[0].end() < matches[1].start()
-              and not LANG.is_function_word(after)
-              and LANG.is_counted(number, words, word_end(text, matches, i + 1 + skip))
-              and not in_brand(words, 0) and ' '.join(words[:2]) not in numbered_names()):
-            span, value, unit = (0, 1 + skip), number, 'piece'
-        elif LANG.HALF_PREFIX and word.startswith(LANG.HALF_PREFIX) and len(word) > len(LANG.HALF_PREFIX) \
-                and (unit := find_unit([word[len(LANG.HALF_PREFIX):]], 0)[1]):
-            span, value = (i, i + 1), 0.5
-        else:
-            size, unit = find_unit(words, i)
-            if not (unit and len(word) >= 3 and word.isalpha() and LANG.is_measured(words, i + size - 1)
-                    and text[matches[i + size - 1].end():matches[i + size].start()].isspace()  # не «кусочки, мягкое»
-                    and (not i or words[i - 1] in ARTICLES or not LANG.is_function_word(words[i - 1]))  # «и кусочками»
-                    and not in_brand(words, i)):
-                continue
-            if alone:
-                continue
-            span, value = (i, i + size), None
-        if span[0] and LANG.is_preposition(words[span[0] - 1]):
-            other = span[1]
+        if start and LANG.is_preposition(words[start - 1]):
+            other = end
             continue
-        rest = text[:matches[span[0]].start()] + ' ' + text[matches[span[1] - 1].end():]
-        if value is None:
-            alone = rest, {'value': 1, 'unit': unit}
-            continue
-        return rest, {'value': value, 'unit': unit}
+        rest = text[:matches[start].start()] + ' ' + text[matches[end - 1].end():]
+        if value is not None:
+            return rest, {'value': value, 'unit': unit}
+        alone = rest, {'value': 1, 'unit': unit}
     return alone or (query, None)
 
 
@@ -384,15 +384,14 @@ def amount_of(amount: dict, food: dict) -> dict:
     блюда (UNIT_SIZES, CUP_ML) или None, если веса единицы у блюда нет."""
     unit, scale = UNIT_SCALE.get(amount['unit'], (amount['unit'], 1))
     value = amount['value'] * scale
-    sizes = food.get('sizes') or {}
+    sizes = food.get('sizes', {})
     if unit == 'g':
         grams = value
     elif unit == 'ml':
-        grams = value * (sizes.get('cup') or CUP_ML) / CUP_ML
+        grams = value * sizes.get('cup', CUP_ML) / CUP_ML
     else:
-        keys = UNIT_SIZES.get(unit, ())
-        grams = next((value * sizes[key] for key in keys
-                      if sizes.get(key) and (unit != 'chunk' or sizes[key] <= CHUNK_MAX)), None)
+        grams = next((value * sizes[key] for key in UNIT_SIZES[unit]
+                      if key in sizes and (unit != 'chunk' or sizes[key] <= CHUNK_MAX)), None)
     value = int(value) if value == int(value) else round(value, 3)
     return {'value': value, 'unit': unit, 'grams': None if grams is None else round(grams, 1)}
 
@@ -402,27 +401,36 @@ def correct_word(token: str) -> list[str]:
     исправления опечатки или слово как есть. «толты» -> ["торт", "тост", "тосты"]; слово словаря остается первым:
     «поник» -> ["поник", "пончик"]; разговорное слово - тоже, если оно есть в названиях каталога:
     «пельмешки» -> ["пельмени"], «котлетки» -> ["котлетки", "котлета"]."""
-    _, index, vocabulary = load_foods()
+    index = load_foods()[1]
+    in_catalog = token in index or LANG.lemma(token) in index
     colloquial = COLLOQUIAL.get(token) or COLLOQUIAL.get(LANG.lemma(token))
     if colloquial:
-        return [token, colloquial] if token in index or LANG.lemma(token) in index else [colloquial]
-    if not token.isalpha() or len(token) < 4 or token in BRAND_WORDS:
-        return [token]
-    if token in index or LANG.lemma(token) in index:
+        return [token, colloquial] if in_catalog else [colloquial]
+    if in_catalog or not token.isalpha() or len(token) < 4 or token in BRAND_WORDS:
         return [token]
     known = LANG.is_known(token)
-    translit = [[token.translate(LANG.TRANSLIT)]] if LANG.TRANSLIT else []  # латиница - если не нашлось кириллицей
-    for forms in [[token, LANG.lemma(token)], *translit]:
-        # (правки, слово короче набранного, место по частоте): буквы чаще пропускают, чем добавляют лишние
-        matches = sorted((edits, len(word) < len(form), place, word)
-                         for form in forms
-                         for word, edits, place in process.extract(
-                             form, vocabulary.get(form[0], []), scorer=OSA.distance, limit=10,
-                             score_cutoff=SPELLING_KNOWN_EDITS if known else round(len(form) * SPELLING_EDITS)))
-        if matches:
-            words = list(dict.fromkeys(word for edits, *_, word in matches if edits == matches[0][0]))
-            return ([token] if known else []) + words[:SPELLING_WORDS]
+    forms = [[token, LANG.lemma(token)]]
+    if LANG.TRANSLIT:
+        forms.append([token.translate(LANG.TRANSLIT)])  # латиница - если не нашлось кириллицей
+    for group in forms:
+        words = closest_words(group, known)
+        if words:
+            return ([token] if known else []) + words
     return [token]
+
+
+def closest_words(forms: list[str], known: bool) -> list[str]:
+    """Слова названий каталога на ту же букву с наименьшим числом правок до одной из форм слова (см. SPELLING_*):
+    не больше SPELLING_WORDS, из равных - самые частые."""
+    vocabulary = load_foods()[2]
+    # (правки, слово короче набранного, место по частоте): буквы чаще пропускают, чем добавляют лишние
+    matches = sorted((edits, len(word) < len(form), place, word)
+                     for form in forms
+                     for word, edits, place in process.extract(
+                         form, vocabulary.get(form[0], []), scorer=OSA.distance, limit=10,
+                         score_cutoff=SPELLING_KNOWN_EDITS if known else round(len(form) * SPELLING_EDITS)))
+    best = [word for edits, *_, word in matches if edits == matches[0][0]]
+    return list(dict.fromkeys(best))[:SPELLING_WORDS]
 
 
 def correct_spelling(query: str) -> list[str]:
@@ -436,10 +444,9 @@ def parse_foods(query: str) -> list[dict]:
     """Разобрать запрос: все сочетания найденных бренда, способа приготовления и оборудования (их слова
     не пересекаются), из остальных слов - варианты названия (compile_names). Запрос из одного бренда и/или способа
     («кока кола») дает пустое название: для отбора кандидатов оно не годится, но нужно get_confidence."""
-    tokens = list(tokenize(query))
+    tokens = tokenize(query)
     cooks, equipments = find_cooks(tokens), find_equipment(tokens)
-
-    dst = []
+    foods = []
     for brand_span, brand in find_brands(tokens):
         for cook_span, cook in cooks:
             for equipment_span, equipment in equipments:
@@ -448,10 +455,9 @@ def parse_foods(query: str) -> list[dict]:
                 used = brand_span | cook_span | equipment_span
                 rest = [token for index, token in enumerate(tokens) if index not in used]
                 for name, confidence in (compile_names(rest) or {'': 1.0}).items():
-                    dst.append({'name': name, 'brand': brand, 'cook': cook, 'equipment': equipment,
-                                'confidence': confidence})
-
-    return dst
+                    foods.append({'name': name, 'brand': brand, 'cook': cook, 'equipment': equipment,
+                                  'confidence': confidence})
+    return foods
 
 
 def subquery_keys(name: str, cook: str | None, brand: str | None):
@@ -465,12 +471,11 @@ def subquery_keys(name: str, cook: str | None, brand: str | None):
 
 def generate_subqueries(foods: list[dict]) -> dict:
     """Подзапросы {ключ: вес}: вес = confidence разбора x вес CONFIDENCE ключа (лучший из разборов)."""
-    dst = {}
+    subqueries = {}
     for food in foods:
         for key, confidence in subquery_keys(food['name'], food['cook'], food['brand']):
-            dst[key] = max(dst.get(key, 0), food['confidence'] * confidence)
-
-    return dst
+            subqueries[key] = max(subqueries.get(key, 0), food['confidence'] * confidence)
+    return subqueries
 
 
 # ---------------------------------------------------------------------------
@@ -486,19 +491,17 @@ def build_index(foods: list[dict]) -> dict:
     снижают ее не так сильно, как пропущенные слова запроса. Бренд без названия - с весом 1."""
     index = defaultdict(list)
     for id, food in enumerate(foods):
-        weights = defaultdict(float, {key: 1.0 for key, _ in subquery_keys('', None, food.get('brand'))})
+        brand = food.get('brand')
+        weights = defaultdict(float, {key: 1.0 for key, _ in subquery_keys('', None, brand)})
         for text in [food['name'], *food.get('names', [])]:
             tokens = tokenize(text)
             words = name_words(tokens)
             for name, share in ({word: 1 / len(words) for word in words} | compile_names(tokens)).items():
-                weight = f_score(share, 1.0)
-                for cook in food.get('cooks') or [None]:
-                    for key, _ in subquery_keys(name, cook, food.get('brand')):
-                        weights[key] = max(weights[key], weight)
-
+                for cook in food.get('cooks', [None]):
+                    for key, _ in subquery_keys(name, cook, brand):
+                        weights[key] = max(weights[key], f_score(share, 1.0))
         for key, weight in weights.items():
             index[key].append((id, weight))
-
     return index
 
 
@@ -515,7 +518,7 @@ def build_vocabulary(foods: list[dict]) -> dict:
     vocabulary = defaultdict(list)
     for word, _ in counts.most_common():
         vocabulary[word[0]].append(word)
-    return dict(vocabulary)
+    return vocabulary
 
 
 # Блюда языка и готовый каталог из них: build.py кладет его в архив облачной функции. Локально его нет - собирается
@@ -584,12 +587,11 @@ def dish_names(text: str, brand: str | None, cooks: tuple, equipment: str | None
         if cook in cooks:
             own |= span
     for span, found in find_equipment(tokens):
-        if found and found == equipment:
+        if found == equipment:
             own |= span
     for span, found in find_brands(tokens):
         if found == brand:
             own |= span
-
     rest = [token for index, token in enumerate(tokens) if index not in own]
     return frozenset(name_words(tokens)), frozenset(name_words(rest))
 
@@ -603,9 +605,9 @@ def word_similarity(a: str, b: str) -> float:
     if a == b:
         return 1.0
     (a_head, _, a_word), (b_head, _, b_word) = a.partition(' '), b.partition(' ')
-    if (a_head in PURPOSE_WORDS) != (b_head in PURPOSE_WORDS):  # слово только из назначения: «суп» и «для суп»
-        return PURPOSE_WORD * word_similarity(a_word if a_head in PURPOSE_WORDS else a,
-                                              b_word if b_head in PURPOSE_WORDS else b)
+    a_purpose, b_purpose = a_head in LANG.PURPOSE_WORDS, b_head in LANG.PURPOSE_WORDS
+    if a_purpose != b_purpose:  # слово только из назначения: «суп» и «для суп»
+        return PURPOSE_WORD * word_similarity(a_word if a_purpose else a, b_word if b_purpose else b)
     if not (a.isalpha() and b.isalpha()) or a[0] != b[0] or a in BRAND_WORDS or b in BRAND_WORDS:
         return 0.0
     similarity = fuzz.ratio(a, b) / 100
@@ -617,8 +619,10 @@ def name_similarity(query: list[str], dish: frozenset, free: frozenset = frozens
     выполняет по данным, см. free_from, - не меньше FREE_FROM_WORD), точность - доля нужных слов блюда.
     Пустое с пустым - 1: запрос из одного бренда («кока кола») и блюдо, название которого - только этот бренд;
     пустой запрос с названием - EMPTY_NAME: «pringles» и «barbecue chips» бренда pringles."""
-    if not query or not dish:
-        return 1.0 if not query and not dish else EMPTY_NAME if not query else 0.0
+    if not query:
+        return EMPTY_NAME if dish else 1.0
+    if not dish:
+        return 0.0
     recall = sum(max(max(word_similarity(q, d) for d in dish), FREE_FROM_WORD if q in free else 0.0)
                  for q in query) / len(query)
     precision = sum(max(word_similarity(q, d) for q in query) for d in dish) / len(dish)
@@ -626,15 +630,15 @@ def name_similarity(query: list[str], dish: frozenset, free: frozenset = frozens
 
 
 def free_from(word: str, food: dict) -> bool:
-    """Слово запроса «без X» выполняется данными блюда (см. FREE_FROM, SUGAR_FREE): «без лактоза» - у блюда
+    """Слово запроса «без X» выполняется данными блюда (см. LANG.FREE_FROM, SUGAR_FREE): «без лактоза» - у блюда
     без лактозы в allergens, «без сахар» - у блюда с free_sugar не больше SUGAR_FREE."""
     negation, _, what = word.partition(' ')
     if negation not in LANG.NEGATIONS:
         return False
-    if what in FREE_FROM:
-        return FREE_FROM[what] not in (food.get('allergens') or ())
-    sugar = (food.get('nutrients') or {}).get('free_sugar')
-    return what in SUGAR_WORDS and sugar not in (None, UNKNOWN) and sugar <= SUGAR_FREE
+    if what in LANG.FREE_FROM:
+        return LANG.FREE_FROM[what] not in food.get('allergens', ())
+    sugar = food.get('nutrients', {}).get('free_sugar')
+    return what in LANG.SUGAR_WORDS and sugar not in (None, UNKNOWN) and sugar <= SUGAR_FREE
 
 
 def brand_factor(brand: str | None, dish_brand: str | None) -> float:
@@ -646,21 +650,20 @@ def brand_factor(brand: str | None, dish_brand: str | None) -> float:
 
 def raw_food(nutrients: dict) -> bool:
     """Продукт едят приготовленным (см. RAW_PROTEIN, DRY_WATER): сырая камбала, пшено - да, помидор, орехи - нет."""
-    protein, energy = nutrients.get('protein') or 0, nutrients.get('energy') or 0
-    water, fat = nutrients.get('water'), nutrients.get('fat') or 0
-    return (protein >= RAW_PROTEIN and protein * 4 >= RAW_PROTEIN_SHARE * energy
-            or water is not None and water <= DRY_WATER and fat <= DRY_FAT)
+    protein, water = nutrients.get('protein', 0), nutrients.get('water')
+    return (protein >= RAW_PROTEIN and protein * 4 >= RAW_PROTEIN_SHARE * nutrients.get('energy', 0)
+            or water is not None and water <= DRY_WATER and nutrients.get('fat', 0) <= DRY_FAT)
 
 
 def cook_factor(cook: str | None, dish_cooks: list, raw: bool = False) -> float:
     """Совпадение способа приготовления разбора запроса с одним из этапов блюда (см. COOK_*); raw - продукт едят
-    приготовленным (raw_food). Без способа в запросе этапы исходного состояния вместе с другими (свежее и замороженное) -
-    COOK_EXTRA."""
+    приготовленным (raw_food). Без способа в запросе исходное состояние вместе с другими этапами (свежее
+    и замороженное) - COOK_EXTRA."""
     if cook:
         return 1.0 if cook in dish_cooks else COOK_OTHER if dish_cooks else COOK_MISSING
     if not dish_cooks:
         return 1.0
-    if all(dish_cook in PLAIN_COOKS for dish_cook in dish_cooks):
+    if set(dish_cooks) <= LANG.PLAIN_COOKS:
         return COOK_RAW if raw else COOK_PLAIN
     return COOK_EXTRA
 
@@ -670,9 +673,9 @@ def equipment_cooks() -> dict:
     """Обычные этапы оборудования - те, с которыми оно встречается в каталоге: {"духовка": {"запеченное", ...}}."""
     usual = defaultdict(set)
     for food in load_foods()[0]:
-        if food.get('equipment'):
-            usual[food['equipment']].update(food.get('cooks') or [])
-    return dict(usual)
+        if 'equipment' in food:
+            usual[food['equipment']].update(food.get('cooks', []))
+    return usual
 
 
 def equipment_factor(equipment: str | None, dish_equipment: str | None, dish_cooks: list) -> float:
@@ -693,8 +696,8 @@ def get_confidence(foods: list[dict], candidate: dict) -> float:
     x совпадение бренда x совпадение способа приготовления x совпадение оборудования (x spelling у разборов
     исправленного варианта запроса, см. rank); лучший разбор умножается
     на полноту данных блюда."""
-    brand, cooks, equipment = candidate.get('brand'), candidate.get('cooks') or [], candidate.get('equipment')
-    raw = raw_food(candidate.get('nutrients') or {})
+    brand, cooks, equipment = candidate.get('brand'), candidate.get('cooks', []), candidate.get('equipment')
+    raw = raw_food(candidate.get('nutrients', {}))
     texts = [(candidate['name'], 1.0)] + [(text, ALTERNATIVE_NAME) for text in candidate.get('names', [])]
     names = [(words, weight) for text, weight in texts for words in dish_names(text, brand, tuple(cooks), equipment)]
 
@@ -709,7 +712,7 @@ def get_confidence(foods: list[dict], candidate: dict) -> float:
                    * equipment_factor(food['equipment'], equipment, cooks) * food.get('spelling', 1.0))
 
     estimated = set(candidate.get('estimated', ()))
-    data = sum(any(f'{section}.{key}' not in estimated for key in candidate.get(section) or ())
+    data = sum(any(f'{section}.{key}' not in estimated for key in candidate.get(section, ()))
                for section in DATA_SECTIONS) / len(DATA_SECTIONS)
     return best * (1 - DATA_WEIGHT * (1 - data))
 
@@ -727,10 +730,8 @@ def rank(query: str) -> list[dict]:
     foods = [{**food, 'spelling': SPELLING_VARIANT} if i else food
              for i, variant in enumerate(correct_spelling(query)) for food in parse_foods(variant)]
     candidates = retrieve_candidates(generate_subqueries(foods))
-
     for candidate in candidates:
         candidate['confidence'] = get_confidence(foods, candidate)
-
     return sorted(candidates, key=lambda candidate: -candidate['confidence'])
 
 

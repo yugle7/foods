@@ -55,8 +55,10 @@ def lemma(token: str) -> str:
         token = token[:-2]
     elif token.endswith('s') and not token.endswith(('ss', 'us')):
         token = token[:-1]
-    if token.endswith('ie') or len(token) > 2 and token.endswith('y') and token[-2] not in 'aeiou':
-        return token[:-2 if token.endswith('ie') else -1] + 'i'
+    if token.endswith('ie'):
+        return token[:-2] + 'i'
+    if len(token) > 2 and token.endswith('y') and token[-2] not in 'aeiou':
+        return token[:-1] + 'i'
     return token
 
 

@@ -18,7 +18,6 @@ ENGLISH = dict(zip(ALLERGENS, [
     'sesame', 'mustard', 'celery', 'lupin', 'sulfites', 'buckwheat', "goat's milk", 'peas', 'kiwi', 'corn', 'red meat',
     'honey', 'rice', 'oats', 'banana', 'avocado', 'quinoa', 'seeds', 'tuna', 'chicken', 'pork', 'beef']))
 B = r'(?<![а-яa-z])'  # начало слова
-E = r'(?![а-яa-z])'  # конец слова
 
 SWEET_ROLL = r'бисквитн\w* рулет|рулет\w* бисквит|мини-рулет|маков\w* рулет|вафельн\w* рулет|рулет\w* (с (вареньем|джемом|' \
              r'маком|кремом|начинк|повидл|орех|сгущ|вишн|клубник|малин|какао|изюм)|клубничн|шоколадн|маков|вишнев|орехов|' \
@@ -224,20 +223,16 @@ SPREAD = r'паст\w* (арахис|орех|ореш|томат|зубн|ку�
          r'вафел|ванил|брускетт|лосос|икорн|кешью|фундук|грецк|финик|меридиан|nutella|нутелл)|' \
          r'(арахисов|орехов|томатн|зубн|кунжутн|шоколадн|кокосов|миндальн|фисташков|творожн|сырн|сладк|соев|' \
          r'креветочн|рыбн|печеночн|анчоусн|оливков|бобов|кондитерск|ванильн|фиников)\w* паст'
+DAIRY_NOT_COCOA = DAIRY_WORDS.replace('|какао', '')  # молочные слова без какао: «какао-порошок» - не молоко
 DARK_CHOCOLATE = r'горьк|темн|черн|экстра|(7\d|8\d|9\d|100) ?%|какао-?порош|какао-?боб|какао-?масл|какао-?терт|' \
                  r'какао \d|какао,'
 NOT_DAIRY_ICE = r'сорбет|фруктов\w* лед|ледян|щербет'
-SUSHI_ROLL = r'ролл\w* (филадельф|калифорн|канад|дракон|запеч|темпур|маки|сяке|унаги|эби|кани|тамаго|с лосос|' \
-             r'с угр|с семг|с тунц|с кревет|с краб|с огурц|с авокадо|с икр|с крабов|из лосос|с копчен|с сыром|' \
-             r'с тофу|с овощ|с курицей и|с морск|с гребеш|с мидиями|с кальмар)|(?<![а-я])роллы?(?![а-я])$|ролл ассорти'
 
 
 def number(food, block, key):
     """Настоящее (не оценка, не заглушка) значение или None."""
-    v = (food.get(block) or {}).get(key)
-    if f'{block}.{key}' in food.get('estimated', ()) or not isinstance(v, (int, float)) or v == 0.001:
-        return None
-    return v
+    v = food.get(block, {}).get(key)
+    return None if v == 0.001 or f'{block}.{key}' in food.get('estimated', ()) else v
 
 
 def words_of(text):
@@ -275,136 +270,139 @@ def allergens(food: dict) -> list[str]:
     text = clean + ' # ' + lemmas(clean)
     full = name + ' # ' + lemmas(name)
 
-    found_set = set()
-    removed = set()
-    for pattern, tags in RULES:
+    tags, removed = set(), set()
+    for pattern, rule_tags in RULES:
         if found(pattern, text):
-            for tag in tags:
-                (removed.add(tag[1:]) if tag.startswith('-') else found_set.add(tag))
+            for tag in rule_tags:
+                if tag.startswith('-'):
+                    removed.add(tag[1:])
+                else:
+                    tags.add(tag)
     if brand in DAIRY_BRANDS and not found(r'соев|кокос|растительн|овсян|сок(?![а-я])|вода|чай', text):
-        found_set.add(MILK)
+        tags.add(MILK)
     # молоко не из коровьего: «кокосовое молоко», «соевый йогурт» - если других молочных слов нет
     if MILK in removed:
         plant = r'(кокосов|соев|миндальн|овсян|рисов|растительн|гречнев|орехов|кедров|конопл)\w*'
         rest = re.sub(plant + r' (молок|молочк|сливк|йогурт|морожен|сыр)\w*|(молок|молочк|сливк|йогурт)\w* ' + plant +
                       r'|молочн\w* (спелост|зрел|поросен)\w*', ' ', text)
         if not found(DAIRY_WORDS, rest):
-            found_set.discard(MILK)
-    if MILK in found_set and found(r'морожен|пломбир|эскимо', text) and found(NOT_DAIRY_ICE, text) \
+            tags.discard(MILK)
+    if MILK in tags and found(r'морожен|пломбир|эскимо', text) and found(NOT_DAIRY_ICE, text) \
             and not found(r'сливочн|молочн|пломбир', text):
-        found_set.discard(MILK)
-    if MILK in found_set and found(r'шоколад', text) and not found(DAIRY_WORDS.replace('|какао', ''), text) \
+        tags.discard(MILK)
+    if MILK in tags and found(r'шоколад', text) and not found(DAIRY_NOT_COCOA, text) \
             and found(DARK_CHOCOLATE, text):
-        found_set.discard(MILK)
+        tags.discard(MILK)
     if not found(DAIRY_WORDS, text) and found(r'шоколад', text) and not found(DARK_CHOCOLATE, text) \
             and not found(NOT_DAIRY_ICE + r'|сироп|топпинг|глазур', text):
-        found_set.add(MILK)
-    if MILK in found_set and found(r'какао', text) and not found(DAIRY_WORDS.replace('|какао', ''), text) \
+        tags.add(MILK)
+    if MILK in tags and found(r'какао', text) and not found(DAIRY_NOT_COCOA, text) \
             and found(r'какао[- ]?(порош|боб|масл|терт|\d|,)', text):
-        found_set.discard(MILK)
+        tags.discard(MILK)
     # козье, овечье молоко без коровьего
     if found(GOAT_WORDS + r'|овеч|кобыл|кумыс|верблюж\w* молок', text) and not found(r'коров', text):
-        found_set.discard(MILK)
-        found_set.add(LACTOSE)
+        tags.discard(MILK)
+        tags.add(LACTOSE)
     # глютен: мука не из пшеницы, лапша и хлебцы из риса, паста-намазка
-    if GLUTEN in found_set:
+    if GLUTEN in tags:
         wheat = re.sub(NOT_GLUTEN + '|' + SPREAD, ' ', text)
         if found(ALT_FLOUR, text) and not found(r'пшени|рожь|ржан|ячмен|ячнев|перлов|манн|булгур|кус-?кус|полб|солод|'
                                                 r'пиво|соев\w* соус', wheat):
-            found_set.discard(GLUTEN)
+            tags.discard(GLUTEN)
         elif not found(GLUTEN_WORDS + '|улитк|рулетик|' + SWEET_ROLL + r'|смесь для|основа для пиццы|цезарь|гурьевск',
                        wheat):
-            found_set.discard(GLUTEN)
+            tags.discard(GLUTEN)
     if found(r'паст[аы]?', text) and not found(SPREAD, text) and found(r'паста|пасты', name) and \
             found(r'карбонар|болонь|альфредо|примавер|арабьят|путтанеск|песто|макаронн|спагетти|феттучин|пенне|'
                   r'с соусом|с курицей|с креветк|с морепродукт|с грибами|с сыром|с беконом|с овощами|с томат', text):
-        found_set.add(GLUTEN)
+        tags.add(GLUTEN)
     # роллы: суши - с рисом, фастфуд - лепешка
     if found(r'ролл', text):
         if brand in FASTFOOD or found(r'тортиль|лаваш|блин|пит[аы]|снек|снэк|чикен|тейсти|брекфаст|фреш|цезарь|'
                                       r'шаурм|мясн|сэндвич|твист|ростбиф|ветчин|бекон|омлет|колбас', text):
-            found_set.add(GLUTEN)
+            tags.add(GLUTEN)
         elif not found(r'роллтон|блинн|мясн|из лаваш|сладк', text):
-            found_set.add(RICE)
+            tags.add(RICE)
     # мясо по умолчанию
     other = [m[1] for m in re.finditer(B + r'из (\w+)', clean) if not re.match(r'говя|свин|баран|телят|мяс|фарш|тест', m[1])]
     snack = found(r'чипс|лейс|lays|снек|снэк|сухарик|кириешк|crisps', text) or brand in ('lays', 'pringles')
     if not found(PROTEIN, text) and not other and not snack:
-        for pattern, tags in DEFAULT_MEAT:
+        for pattern, meat_tags in DEFAULT_MEAT:
             if found(pattern, text) and not found(r'соус|приправ|маринад|заправк|без мяс|бульон\w* кубик|чипс', text):
-                found_set.update(tags)
+                tags.update(meat_tags)
     # фастфуд: бургеры, курица KFC в панировке
     if brand in FASTFOOD and found(r'бургер|биг|роял|гранд|чиз|макмаффин|твистер|наггетс|стрипс|байтс|баскет|'
                                    r'сандерс|ролл|сэндвич|саб|бмт|пита|тауэр|лонгер|зингер|боксмастер|шефбургер|'
                                    r'снэк бокс|снек бокс|макфреш|грик|фреш ролл', text):
-        found_set.add(GLUTEN)
+        tags.add(GLUTEN)
     if brand == 'kfc' and found(r'баскет|ножк|крыл|кусок|стрипс|байтс|бокс|наггетс|попкорн|твистер|сандерс|'
                                 r'пати|микс', text) and not found(r'фри|креветк|картоф|десерт|соус', text):
-        found_set.update([CHICKEN, GLUTEN])
+        tags.update([CHICKEN, GLUTEN])
     if found(r'хот-?дог|корн-?дог|колбас|сосис|сардел|фарш(?!иров)', text) and not snack \
             and not found(r'кур[иы]|куриц|цыпл|индей|индюш|птиц|говяд|говяж|свин|конск|конин|баран|олен|лос[ья]|рыб|'
                           r'соев|растительн|vego|веган|постн|шоколад|кондитер|сладк|горох|гриб|творож|овощн|ягодн|'
                           r'кролик|утк|утин|гус|' + FISH_WORDS, text):
-        found_set.update([PORK, BEEF])
+        tags.update([PORK, BEEF])
     if brand in FASTFOOD and found(r'роял|гранд|биг тейсти|биг мак|big mac|бургер|биф|whopper|воппер|вопер|техас|чикаго|'
                                    r'вестерн|гурм|тоскана|маэстро|билли|гарик', text) \
             and not found(r'чикен|chicken|фиш|fish|креветк|шримп|кур[иы]|стрипс|байтс|наггетс|веджи|без мяса|кофе|латте|'
                           r'капучин|айс|фраппе|'
                           r'раф|шейк|коктейл|чай|морожен|пирож|десерт', text):
-        found_set.update([BEEF, GLUTEN])
+        tags.update([BEEF, GLUTEN])
     if brand == 'kfc' and found(r'чикен попкорн', text):
-        found_set.discard(CORN)
+        tags.discard(CORN)
     if found(r'халв|козинак', text) and found(r'арахис|тахин|кунжут|орех', text) \
             and not found(r'подсолн|семечк|семян', text):
-        found_set.discard(SEEDS)
+        tags.discard(SEEDS)
     if found(r'мясо|мясн', text) and not snack and not found(r'птиц|кур[иы]|куриц|цыпл|индей|утк|утин|гус[ьяи]|гусин|кролик|'
                                                           r'соев|краб|мид|кальмар|кревет|омар|лангуст|гриб|растительн|'
                                                           r'веган|постн|эму|страус|' + FISH_WORDS, text):
-        found_set.add(RED)
+        tags.add(RED)
     # части туши без свинины: «баранина, корейка»
-    if PORK in found_set and found(r'баран|ягн|говя|телят|теляч|олен|лос[ья]|лосят|кабан|конин|бизон|козлят|эму|страус|'
+    if PORK in tags and found(r'баран|ягн|говя|телят|теляч|олен|лос[ья]|лосят|кабан|конин|бизон|козлят|эму|страус|'
                                    r'буйвол|кролик|индей|кур[иы]|утк|утин|гус', text) \
             and not found(r'свин|ветчин|бекон|сало(?![а-я])|шпик|хамон|прошутто|пепперони|паперони|салями|чоризо|буженин|'
                           r'карбонад|поросен', text):
-        found_set.discard(PORK)
+        tags.discard(PORK)
     # плов не из риса
     if found(r'(гречнев|булгур|перлов|пшен|нут|киноа|кускус|кус-кус)\w* плов|плов\w* (из|с) (гречк|булгур|перлов|нут|'
              r'киноа)', text) and not found(r'рис(?![а-я])|рисов', text):
-        found_set.discard(RICE)
+        tags.discard(RICE)
     # «без сыра»: молоко только от сыра
     if 'сыр' in negated and not found(DAIRY_WORDS.replace('|' + CHEESE_WORDS, ''), text):
-        found_set.discard(MILK)
+        tags.discard(MILK)
     # вкус: молочные порошки и орехи бывают настоящими, мясо, рыба и фрукты - ароматизатор
     if flavors:
         ftext = flavors + ' # ' + lemmas(flavors)
         if found(DAIRY_WORDS, ftext):
-            found_set.add(MILK)
+            tags.add(MILK)
         for pattern, tag in ((r'орех|миндал|фундук|фисташ|кешью', NUTS), (r'арахис', PEANUT), (r'мед|медов', HONEY)):
             if found(pattern, ftext):
-                found_set.add(tag)
+                tags.add(tag)
     # отрицания
-    for pattern, tags in NEGATIONS:
+    for pattern, negated_tags in NEGATIONS:
         if re.search(pattern, full):
-            found_set.difference_update(tags)
+            tags.difference_update(negated_tags)
     lean = re.search(r'постн\w* (мяс|част|кус)|мяс\w* постн|, постн\w*(,|$)|(говяд|говяж|свин|баран|телят|индей|курин|'
                      r'цыпл|утк|олен|бизон|ягн|кролик|фарш|ветчин|бекон|вырезк|стейк|корейк|грудк|окорок|филе|мяс)', name)
     if re.search(r'постн', name) and not lean:  # постное блюдо: без молока, яиц и мяса
-        found_set.difference_update([MILK, LACTOSE, EGG, RED, PORK, BEEF, CHICKEN])
+        tags.difference_update([MILK, LACTOSE, EGG, RED, PORK, BEEF, CHICKEN])
     # лактоза: у молока; нет - у безлактозных и где ее настоящее содержание 0; есть - где она в составе
     lactose = number(food, 'nutrients', 'lactose')
     if lactose is None:
         lactose = number(food, 'sugars', 'lactose')
-    if found_set & {MILK, GOAT}:
-        found_set.add(LACTOSE)
-    if lactose is not None and lactose >= 0.5 and not re.search(r'безлактоз|без лактоз', full):
-        found_set.add(LACTOSE)
-        if not found_set & {GOAT} and not found(r'овеч|кобыл|кумыс|верблюж', text):
-            found_set.add(MILK)
-    if re.search(r'безлактоз|без лактоз', full) or lactose is not None and lactose < 0.05:
-        found_set.discard(LACTOSE)
+    lactose_free = re.search(r'безлактоз|без лактоз', full)
+    if tags & {MILK, GOAT}:
+        tags.add(LACTOSE)
+    if lactose is not None and lactose >= 0.5 and not lactose_free:
+        tags.add(LACTOSE)
+        if GOAT not in tags and not found(r'овеч|кобыл|кумыс|верблюж', text):
+            tags.add(MILK)
+    if lactose_free or lactose is not None and lactose < 0.05:
+        tags.discard(LACTOSE)
     # общее и частное
-    if found_set & {PORK, BEEF}:
-        found_set.add(RED)
-    if TUNA in found_set:
-        found_set.add(FISH)
-    return [tag for tag in ALLERGENS if tag in found_set]
+    if tags & {PORK, BEEF}:
+        tags.add(RED)
+    if TUNA in tags:
+        tags.add(FISH)
+    return [tag for tag in ALLERGENS if tag in tags]

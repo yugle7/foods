@@ -97,10 +97,11 @@ NOT_HOME_DISH = re.compile(  # фрукты, орехи, листовой сал
 
 def value(food: dict, field: tuple, real: bool = True):
     """Значение поля или None, если его нет, это заглушка или (при real) оценка."""
-    found = (food.get(field[0]) or {}).get(field[1])
-    if real and f'{field[0]}.{field[1]}' in food.get('estimated', ()):
+    block, key = field
+    found = food.get(block, {}).get(key)
+    if found == PLACEHOLDER or real and f'{block}.{key}' in food.get('estimated', ()):
         return None
-    return found if isinstance(found, (int, float)) and found != PLACEHOLDER else None
+    return found
 
 
 def neighbours(food: dict) -> list[dict]:
@@ -113,8 +114,8 @@ def neighbours(food: dict) -> list[dict]:
 def estimate(food: dict, field: tuple, near: list[dict]):
     """Медиана настоящих значений соседей (доли - на том же основании, что у блюда) или None."""
     base = FIELDS[field]
-    own_base = value(food, ('nutrients', base)) if base else None
-    if base and own_base is None:
+    own_base = value(food, ('nutrients', base)) if base else 1
+    if own_base is None:
         return None
     found = []
     for candidate in near:
@@ -130,7 +131,7 @@ def estimate(food: dict, field: tuple, near: list[dict]):
             break
     if not found:
         return None
-    result = statistics.median(found) * (own_base if base else 1)
+    result = statistics.median(found) * own_base
     return 0.0 if result < 2 * PLACEHOLDER else round(result, 3 if result < 1 else 1)  # не путать с заглушкой
 
 
@@ -156,9 +157,10 @@ def free_sugar(name: str, sugar: float) -> float:
     name = SUGAR_PLANTS.sub(' ', name.lower().replace('ё', 'е'))
     if NO_SUGAR.search(name) and not SWEET.search(name.replace('без сахара', '')):
         return 0.0
-    if SWEET.search(name) or DAIRY.search(name):
-        lactose = next(amount for pattern, amount in LACTOSE if re.search(pattern, name)) if DAIRY.search(name) else 0
-        return round(sugar - lactose, 1) if sugar - lactose >= 1 else 0.0  # до 1 г - разброс лактозы
+    dairy = DAIRY.search(name)
+    if SWEET.search(name) or dairy:
+        free = sugar - (next(amount for pattern, amount in LACTOSE if re.search(pattern, name)) if dairy else 0)
+        return round(free, 1) if free >= 1 else 0.0  # до 1 г - разброс лактозы
     if BREAD.search(name):
         return round(max(0.0, sugar - 0.5), 1)
     return 0.0
@@ -178,8 +180,8 @@ def unsalted_home_dish(food: dict, sodium: float, estimated: bool) -> bool:
     name = food['name'].lower().replace('ё', 'е')
     return bool(sodium < SODIUM_NATURAL and HOME_DISH.search(name) and not SWEET.search(name)
                 and not DAIRY.search(name) and not NOT_HOME_DISH.search(name) and not NO_SALT.search(name)
-                and 'сырое' not in (food.get('cooks') or ())
-                and (estimated or not any(food.get(key) for key in ('brand', 'usda', 'off'))))
+                and 'сырое' not in food.get('cooks', ())
+                and (estimated or not any(key in food for key in ('brand', 'usda', 'off'))))
 
 
 def insert_after(food: dict, anchors: tuple, key: str, value) -> dict:
@@ -206,7 +208,7 @@ def label(food: dict) -> dict:
         if moved:
             nutrients['fat'] = 0.0
             for block, key in alcohol.MISFILED_FAT:  # оценки по ошибочному жиру
-                if f'{block}.{key}' in estimated and key in (food.get(block) or {}):
+                if f'{block}.{key}' in estimated and key in food.get(block, {}):
                     food[block][key] = 0.0
         food['estimated'] = sorted(estimated)
     if 'allergens' not in food and (tags := allergens.allergens(food)):
@@ -221,7 +223,8 @@ def numbered(foods: list[dict]) -> list[dict]:
     result = []
     for food in foods:
         if 'id' not in food:
-            food, next_id = {'id': next_id, **food}, next_id + 1
+            food = {'id': next_id, **food}
+            next_id += 1
         result.append(food)
     return result
 

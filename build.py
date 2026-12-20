@@ -15,14 +15,13 @@ import search  # noqa: E402
 
 LANGUAGE = search.LANGUAGE
 FILES = ['index.py', 'search.py', 'requirements.txt', f'{LANGUAGE}/__init__.py',
-         *(f'{LANGUAGE}/{table}.json' for table in ('brands', 'cooks', 'equipment', 'units', 'colloquial')
-           if (search.DIR / f'{table}.json').exists())]
+         *(f'{LANGUAGE}/{table}.json' for table in ('brands', 'cooks', 'equipment', 'units', 'colloquial'))]
 ARCHIVE = search.DIR / 'function.zip'
 
+catalog = search.build_catalog(search.read_foods())
 with zipfile.ZipFile(ARCHIVE, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
     for name in FILES:
         archive.write(search.ROOT / name, name)
-    archive.writestr(search.CATALOG.relative_to(search.ROOT).as_posix(), pickle.dumps(search.build_catalog(search.read_foods()),
-                                                       protocol=pickle.HIGHEST_PROTOCOL))
+    archive.writestr(f'{LANGUAGE}/{search.CATALOG.name}', pickle.dumps(catalog, protocol=pickle.HIGHEST_PROTOCOL))
 
 print(f'{ARCHIVE.name}: {ARCHIVE.stat().st_size / 2 ** 20:.1f} МБ')
