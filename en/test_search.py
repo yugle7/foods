@@ -115,6 +115,16 @@ class LanguageFilesTest(unittest.TestCase):
                                 for name in values.values()), lang)
             self.assertEqual(list(names["allergens"]), allergens.ALLERGENS, lang)
 
+    def test_starter_sets_are_catalog_dishes_built_into_js(self):
+        for lang, foods in self.foods.items():
+            by_id = {food["id"]: food for food in foods}
+            starter = json.loads((ROOT / lang / "starter.json").read_text(encoding="utf-8"))
+            self.assertLessEqual(len(starter), 200, lang)
+            self.assertEqual({id: by_id.get(int(id), {}).get("name") for id in starter}, starter, lang)
+            text = (ROOT / lang / "starter.js").read_text(encoding="utf-8")  # a JSON array after "export default"
+            self.assertEqual(json.loads(text[text.index("["):text.rindex("]") + 1]),
+                             [by_id[int(id)] for id in starter], f"rebuild: build.py {lang}")
+
     def test_both_languages_have_same_units_and_sorted_colloquial_words(self):
         def table(lang, name):
             return json.loads((ROOT / lang / "data" / f"{name}.json").read_text(encoding="utf-8"))

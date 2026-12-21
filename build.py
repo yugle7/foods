@@ -1,7 +1,7 @@
 """Сборка поиска языка: каталог {язык}/data/catalog.pickle - блюда {язык}/foods.jsonl с индексом и словами названий
 (поиск загружает его ~0.2 с, а не собирает ~2 с) - и архив облачной функции {язык}/function.zip: код поиска, правила
 языка {язык}/language.py и папка data - таблицы языка и общие (data/*.json). Язык - аргумент: функция работает
-только на нем, настраивать ее не нужно.
+только на нем, настраивать ее не нужно. Заодно - стартовый набор приложения {язык}/starter.js (см. save_starter).
 Локальные тесты и бенчмарк ищут по тому же каталогу: update_catalog пересобирает его, если блюда или код новее.
 Запуск перед каждым деплоем: .venv/bin/python build.py ru|en"""
 import json
@@ -23,6 +23,8 @@ DIR = search.DATA.parent  # папка языка
 LANGUAGE = DIR.name
 FOODS = DIR / 'foods.jsonl'
 ARCHIVE = DIR / 'function.zip'
+STARTER = DIR / 'starter.json'  # стартовый набор приложения: {id: название} блюд каталога
+STARTER_JS = DIR / 'starter.js'
 CODE = ['index.py', 'search.py', 'requirements.txt']
 
 
@@ -86,8 +88,19 @@ def update_catalog():
         save_catalog()
 
 
+def save_starter():
+    """Стартовый набор приложения {язык}/starter.js: блюда каталога из {язык}/starter.json - записи целиком, как в ответе
+    функции, в порядке списка: из них пользователь выбирает без сети."""
+    foods = {food['id']: food for food in read_foods()}
+    lines = ',\n'.join(json.dumps(foods[int(id)], ensure_ascii=False)
+                       for id in json.loads(STARTER.read_text(encoding='utf-8')))
+    STARTER_JS.write_text(f'// Стартовый набор блюд приложения: собирает build.py из starter.json - список правится там.\n'
+                          f'export default [\n{lines}\n];\n', encoding='utf-8')
+
+
 def main():
     save_catalog()
+    save_starter()
     with zipfile.ZipFile(ARCHIVE, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         for name in CODE:
             archive.write(ROOT / name, name)
