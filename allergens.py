@@ -5,18 +5,15 @@ import re
 from ru import language as ru
 from kinds import FASTFOOD
 
-ALLERGENS = ['коровье молоко', 'яйца', 'лактоза', 'глютен', 'орехи', 'арахис', 'соя', 'рыба', 'ракообразные',
-             'моллюски', 'кунжут', 'горчица', 'сельдерей', 'люпин', 'сульфиты', 'гречка', 'козье молоко', 'горох',
-             'киви', 'кукуруза', 'красное мясо', 'мед', 'рис', 'овес', 'банан', 'авокадо', 'киноа', 'семечки', 'тунец',
-             'курица', 'свинина', 'говядина']
+# Ключи аллергенов (общие для языков, перевод - в приложении): коровье молоко, яйца, лактоза, глютен, орехи, арахис,
+# соя, рыба, ракообразные, моллюски, кунжут, горчица, сельдерей, люпин, сульфиты, гречка, козье молоко, горох, киви,
+# кукуруза, красное мясо, мед, рис, овес, банан, авокадо, киноа, семечки, тунец, курица, свинина, говядина
+ALLERGENS = ['cowsMilk', 'eggs', 'lactose', 'gluten', 'treeNuts', 'peanuts', 'soy', 'fish', 'crustaceans', 'molluscs',
+             'sesame', 'mustard', 'celery', 'lupin', 'sulfites', 'buckwheat', 'goatsMilk', 'peas', 'kiwi', 'corn',
+             'redMeat', 'honey', 'rice', 'oats', 'banana', 'avocado', 'quinoa', 'seeds', 'tuna', 'chicken', 'pork',
+             'beef']
 MILK, EGG, LACTOSE, GLUTEN, NUTS, PEANUT, SOY, FISH, CRUST, MOLL, SESAME, MUSTARD, CELERY, LUPIN, SULF, BUCK, GOAT, \
     PEA, KIWI, CORN, RED, HONEY, RICE, OAT, BANANA, AVOCADO, QUINOA, SEEDS, TUNA, CHICKEN, PORK, BEEF = ALLERGENS
-
-# Аллергены английского каталога (en/foods.jsonl) - те же, по-английски
-ENGLISH = dict(zip(ALLERGENS, [
-    "cow's milk", 'eggs', 'lactose', 'gluten', 'tree nuts', 'peanuts', 'soy', 'fish', 'crustaceans', 'molluscs',
-    'sesame', 'mustard', 'celery', 'lupin', 'sulfites', 'buckwheat', "goat's milk", 'peas', 'kiwi', 'corn', 'red meat',
-    'honey', 'rice', 'oats', 'banana', 'avocado', 'quinoa', 'seeds', 'tuna', 'chicken', 'pork', 'beef']))
 B = r'(?<![а-яa-z])'  # начало слова
 
 SWEET_ROLL = r'бисквитн\w* рулет|рулет\w* бисквит|мини-рулет|маков\w* рулет|вафельн\w* рулет|рулет\w* (с (вареньем|джемом|' \
@@ -39,9 +36,9 @@ GLUTEN_WORDS = (r'мук(а|и|у|ой|е)(?![а-я])|лапш|драник|де
      r'корж|пахлав|баклав|наполеон|медовик|твистер|стрипс|байтс|боксмастер|зингер|шефбургер|лонгер|сейтан|'
      r'тирамису|пиво|квас(?![а-я])|кваса|квасе|солод|эль(?![а-я])|мюсли|соба(?![а-я])|терияки|якисоб|соев\w* соус|соус соев|унаги|устричн\w* соус|хойсин|'
      r'тортиль|злак|киш(?![а-я])|киш-|рассольник')
-DAIRY_BRANDS = {'campina', 'даниссимо', 'чудо', 'danone', 'агуша', 'светаево', 'простоквашино', 'домик в деревне',
-                'вкуснотеево', 'савушкин', 'активиа', 'эрманн', 'ehrmann', 'teos', 'valio', 'hochland', 'president'}
-SNACK_BRANDS = {'lays', 'pringles', 'estrella', 'cheetos', 'doritos', 'читос', 'московский картофель'}
+DAIRY_BRANDS = {'campina', 'danissimo', 'chudo', 'danone', 'agusha', 'svetaevo', 'prostokvashino', 'domikVDerevne',
+                'vkusnoteevo', 'savushkinProduct', 'activia', 'ehrmann', 'teos', 'valio', 'hochland', 'president'}
+SNACK_BRANDS = {'lays', 'pringles', 'estrella', 'cheetos', 'doritos', 'moskovskyKartofel'}
 
 FISH_WORDS = (
     r'рыб|лосос|семг|форел|кета(?![а-я])|кетов|горбуш|кижуч|нерк|чавыч|голец|тунец|тунц|скумбри|сельд(?!ер)|селедк|'
@@ -68,7 +65,7 @@ PROTEIN = (r'говяд|говяж|свин|баран|ягн|телят|тел�
            + CRUST_WORDS + '|' + MOLL_WORDS)
 CHEESE_WORDS = (r'сыр(?![а-я])|сырн|сырок|сырк|сырник|брынз|моцарелл|пармезан|рикотт|маскарпоне|фета|фетакс|чеддер|'
                 r'гауда|эдам(?![а-я])|фет(а|ы|у|ой|е)(?![а-я])|'
-                r'эмментал|маасдам|камамбер|бри(?![а-я])|горгонзол|рокфор|сулугун|адыгейск|халуми|халлуми|панир(?![а-я])|бурат|'
+                r'эмментал|маасдам|камамбер|бри(?![а-я])|горгонзол|рокфор|сулугун|адыгейск|халуми|халлуми|панир(?![а-я])|бурат(?!ино)|'
                 r'страчател|качотт|пекорино|грана(?![а-я])|раклет|тильзитер|дор блю|чиз|cheese|плавлен')
 DAIRY_WORDS = (r'молок|молочн|кефир|ряженк|йогурт|творог|творож|сливк|сливочн|сметан|простокваш|варенец|айран|'
                r'тан(?![а-я])|'
@@ -256,7 +253,7 @@ def allergens(food: dict) -> list[str]:
     if brand in SNACK_BRANDS or re.search(r'^(лейс|чипсы|картофельные чипсы)', name):
         base = 'кукурузные чипсы' if re.search(r'кукуруз|начо|тортиль', name) else 'чипсы'
         name = base + ' со вкусом ' + re.sub(r'^(лейс|чипсы|картофельные чипсы)', ' ', name)
-    if brand == 'роллтон' and not re.search(r'лапш|вермишел|пюре|суп|каш|макарон|рожк|перь|спагетти', name):
+    if brand == 'rollton' and not re.search(r'лапш|вермишел|пюре|суп|каш|макарон|рожк|перь|спагетти', name):
         name = 'лапша со вкусом ' + name  # «камчатский краб» - лапша с таким вкусом
     for pattern in NOT_ALLERGEN:
         name = re.sub(pattern, ' ', name)

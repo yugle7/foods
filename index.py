@@ -1,7 +1,8 @@
 """Облачная функция (точка входа index.handler): GET ?query=200 г жареной куриной грудки ->
 самое подходящее блюдо каталога в JSON (id, name, names, brand, cooks, equipment, данные и confidence; если в запросе есть
 количество - amount: {"value": 200, "unit": "g", "grams": 200}, см. search.amount_of) или null, если ничего
-не нашлось. Архив функции одного языка собирает build.py.
+не нашлось. brand, cooks, equipment и allergens - ключи camelCase, одинаковые для всех языков ("mcdonalds", "fried",
+"oven", "cowsMilk"): названия по ним подставляет приложение. Архив функции одного языка собирает build.py.
 Каждый запрос - одна строка JSON в журнале облака (stdout): запрос, id, название и уверенность найденного блюда."""
 import json
 

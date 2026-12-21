@@ -22,7 +22,7 @@
 {"query": "тунец", "tag": "basic", "name": "^тунец($| в собственном соку| консервированный)"}
 {"query": "яйцо", "tag": "basic", "name": "^(яйц[оа]( куриное| куриные)?|куриное яйцо|куриные яйца)$"}
 {"query": "огурец", "tag": "basic", "name": "^огур(ец|цы)($| свежие?| грунтовые| тепличные)"}
-{"query": "помидор", "tag": "basic", "name": "^(помидор|помидоры|томат|томаты)($| красные?| свежие?)", "cook": "^(?!.*(вялен|сушен|солен|консерв|маринов|жарен|туш|заморож))"}
+{"query": "помидор", "tag": "basic", "name": "^(помидор|помидоры|томат|томаты)($| красные?| свежие?)", "cook": "^(?!.*(вялен|сушен|солен|консерв|маринов|жарен|туш|заморо[жз]))"}
 {"query": "морковь", "tag": "basic", "name": "^морковь($| свежая| сырая)"}
 {"query": "капуста", "tag": "basic", "name": "^капуста( белокочанная)?$"}
 {"query": "авокадо", "tag": "basic", "name": "^авокадо($| хасс)"}
@@ -131,7 +131,7 @@
 {"query": "брокколи на пару", "tag": "cook", "name": "^(капуста )?брокколи", "cook": "пар"}
 {"query": "сушеные грибы", "tag": "cook", "name": "^(грибы|белые грибы)", "cook": "суш"}
 {"query": "консервированная кукуруза", "tag": "cook", "name": "^кукуруза", "cook": "консерв"}
-{"query": "замороженная клубника", "tag": "cook", "name": "^клубника", "cook": "заморож"}
+{"query": "заморо[жз]енная клубника", "tag": "cook", "name": "^клубника", "cook": "заморо[жз]"}
 {"query": "вареная колбаса", "tag": "cook", "name": "^колбаса", "cook": "вар"}
 {"query": "чипсы лейс", "tag": "brand", "name": "^(лейс чипсы|чипсы лейс|чипсы|лейс|lays)$", "brand": "lays"}
 {"query": "лейс сметана и лук", "tag": "brand", "name": "сметан", "brand": "lays"}
@@ -141,9 +141,9 @@
 {"query": "пепси", "tag": "brand", "name": "пепси|pepsi"}
 {"query": "спрайт", "tag": "brand", "name": "спрайт|sprite"}
 {"query": "фанта", "tag": "brand", "name": "фанта|fanta"}
-{"query": "биг мак", "tag": "brand", "name": "биг мак", "brand": "макдоналдс"}
-{"query": "чизбургер макдональдс", "tag": "brand", "name": "чизбургер", "brand": "макдоналдс"}
-{"query": "картошка фри макдоналдс", "tag": "brand", "name": "(картофель|картошка)[ -]фри", "brand": "макдоналдс"}
+{"query": "биг мак", "tag": "brand", "name": "биг мак", "brand": "mcdonalds"}
+{"query": "чизбургер макдональдс", "tag": "brand", "name": "чизбургер", "brand": "mcdonalds"}
+{"query": "картошка фри макдоналдс", "tag": "brand", "name": "(картофель|картошка)[ -]фри", "brand": "mcdonalds"}
 {"query": "наггетсы kfc", "tag": "brand", "name": "наггетс", "brand": "kfc"}
 {"query": "байтсы кфс", "tag": "brand", "name": "байтс", "brand": "kfc"}
 {"query": "воппер", "tag": "brand", "name": "воппер"}
@@ -152,17 +152,17 @@
 {"query": "баунти", "tag": "brand", "name": "bounty|баунти"}
 {"query": "киндер шоколад", "tag": "brand", "name": "kinder|киндер"}
 {"query": "шоколад милка", "tag": "brand", "name": "шоколад", "brand": "milka"}
-{"query": "альпен гольд", "tag": "brand", "name": "шоколад|alpen", "brand": "alpen gold"}
+{"query": "альпен гольд", "tag": "brand", "name": "шоколад|alpen", "brand": "alpenGold"}
 {"query": "активиа", "tag": "brand", "name": "активиа|activia"}
 {"query": "доширак", "tag": "brand", "name": "доширак"}
-{"query": "лапша роллтон", "tag": "brand", "name": "лапша", "brand": "роллтон"}
-{"query": "ред булл", "tag": "brand", "name": "red bull|ред булл|энергетический напиток", "brand": "ред булл|"}
+{"query": "лапша роллтон", "tag": "brand", "name": "лапша", "brand": "rollton"}
+{"query": "ред булл", "tag": "brand", "name": "red bull|ред булл|энергетический напиток", "brand": "redBull|"}
 {"query": "макфлури", "tag": "brand", "name": "макфлури"}
-{"query": "котлеты мираторг", "tag": "brand", "name": "котлет", "brand": "мираторг"}
-{"query": "пельмени мираторг", "tag": "brand", "name": "пельмени", "brand": "мираторг"}
-{"query": "кукуруза бондюэль", "tag": "brand", "name": "кукуруза", "brand": "бондюэль"}
+{"query": "котлеты мираторг", "tag": "brand", "name": "котлет", "brand": "miratorg"}
+{"query": "пельмени мираторг", "tag": "brand", "name": "пельмени", "brand": "miratorg"}
+{"query": "кукуруза бондюэль", "tag": "brand", "name": "кукуруза", "brand": "bonduelle"}
 {"query": "кетчуп хайнц", "tag": "brand", "name": "кетчуп", "brand": "heinz"}
-{"query": "сосиски черкизово", "tag": "brand", "name": "сосиски", "brand": "черкизово"}
+{"query": "сосиски черкизово", "tag": "brand", "name": "сосиски", "brand": "cherkizovo"}
 {"query": "молоко 2.5%", "tag": "number", "name": "^молоко 2[.,]5%"}
 {"query": "молоко 3,2", "tag": "number", "name": "^молоко 3[.,]2%"}
 {"query": "кефир 1%", "tag": "number", "name": "^кефир 1%"}
@@ -428,7 +428,7 @@
 {"query": "сырая морковь", "tag": "cook", "name": "^морковь", "cook": "сыр|свеж"}
 {"query": "отварная фасоль", "tag": "cook", "name": "^фасоль", "cook": "вар"}
 {"query": "консервированный тунец", "tag": "cook", "name": "^тунец", "cook": "консерв|собственном"}
-{"query": "замороженная малина", "tag": "cook", "name": "^малина", "cook": "заморож"}
+{"query": "заморо[жз]енная малина", "tag": "cook", "name": "^малина", "cook": "заморо[жз]"}
 {"query": "вяленые томаты", "tag": "cook", "name": "^(томат|помидор)", "cook": "вял"}
 {"query": "тушеная свинина", "tag": "cook", "name": "^свинина", "cook": "туш"}
 {"query": "жареная индейка", "tag": "cook", "name": "^индейк", "cook": "жар"}
@@ -449,17 +449,17 @@
 {"query": "кальмары на гриле", "tag": "equipment", "name": "^кальмар", "cook": "гриль|грил"}
 {"query": "скумбрия на гриле", "tag": "equipment", "name": "^скумбри", "cook": "гриль|грил|жар"}
 {"query": "баклажаны на гриле", "tag": "equipment", "name": "^баклажан", "cook": "гриль|грил"}
-{"query": "макчикен", "tag": "brand", "name": "макчикен", "brand": "макдоналдс"}
-{"query": "роял чизбургер", "tag": "brand", "name": "роял чизбургер", "brand": "макдоналдс"}
-{"query": "двойной чизбургер", "tag": "brand", "name": "двойной чизбургер", "brand": "макдоналдс"}
-{"query": "филе-о-фиш", "tag": "brand", "name": "филе-о-фиш", "brand": "макдоналдс"}
-{"query": "биг тейсти", "tag": "brand", "name": "^биг тейсти$", "brand": "макдоналдс"}
-{"query": "чикенбургер", "tag": "brand", "name": "чикенбургер", "brand": "макдоналдс"}
+{"query": "макчикен", "tag": "brand", "name": "макчикен", "brand": "mcdonalds"}
+{"query": "роял чизбургер", "tag": "brand", "name": "роял чизбургер", "brand": "mcdonalds"}
+{"query": "двойной чизбургер", "tag": "brand", "name": "двойной чизбургер", "brand": "mcdonalds"}
+{"query": "филе-о-фиш", "tag": "brand", "name": "филе-о-фиш", "brand": "mcdonalds"}
+{"query": "биг тейсти", "tag": "brand", "name": "^биг тейсти$", "brand": "mcdonalds"}
+{"query": "чикенбургер", "tag": "brand", "name": "чикенбургер", "brand": "mcdonalds"}
 {"query": "картофель по-деревенски kfc", "tag": "brand", "name": "картофель по-деревенски", "brand": "kfc"}
 {"query": "боксмастер", "tag": "brand", "name": "боксмастер", "brand": "kfc"}
 {"query": "баскет кфс", "tag": "brand", "name": "баскет", "brand": "kfc"}
 {"query": "крылышки kfc", "tag": "brand", "name": "крылышки", "brand": "kfc"}
-{"query": "латте макдоналдс", "tag": "brand", "name": "латте", "brand": "макдоналдс"}
+{"query": "латте макдоналдс", "tag": "brand", "name": "латте", "brand": "mcdonalds"}
 {"query": "капучино kfc", "tag": "brand", "name": "капучино", "brand": "kfc"}
 {"query": "марс", "tag": "brand", "name": "^марс", "brand": "mars"}
 {"query": "милка", "tag": "brand", "name": "", "brand": "milka"}
@@ -467,13 +467,13 @@
 {"query": "йогурт растишка", "tag": "brand", "name": "растишка"}
 {"query": "молоко простоквашино", "tag": "brand", "name": "^молоко простоквашино"}
 {"query": "йогурт epica", "tag": "brand", "name": "epica"}
-{"query": "гуляш черкизово", "tag": "brand", "name": "гуляш", "brand": "черкизово"}
-{"query": "пельмени горячая штучка", "tag": "brand", "name": "пельмени", "brand": "горячая штучка"}
+{"query": "гуляш черкизово", "tag": "brand", "name": "гуляш", "brand": "cherkizovo"}
+{"query": "пельмени горячая штучка", "tag": "brand", "name": "пельмени", "brand": "goryachayaShtuchka"}
 {"query": "овощи хортекс", "tag": "brand", "name": "^(овощ|смесь|овощная смесь)", "brand": "hortex"}
 {"query": "сэндвич сабвей", "tag": "brand", "name": "", "brand": "subway"}
 {"query": "воппер джуниор", "tag": "brand", "name": "воппер джуниор"}
-{"query": "пицца хат", "tag": "brand", "name": "", "brand": "pizza hut"}
-{"query": "ролтон", "tag": "brand", "name": "", "brand": "роллтон"}
+{"query": "пицца хат", "tag": "brand", "name": "", "brand": "pizzaHut"}
+{"query": "ролтон", "tag": "brand", "name": "", "brand": "rollton"}
 {"query": "молоко 0.5%", "tag": "number", "name": "^молоко 0[.,]5%"}
 {"query": "молоко 6%", "tag": "number", "name": "^молоко 6%"}
 {"query": "кефир 2.5", "tag": "number", "name": "^кефир 2[.,]5%"}
@@ -702,3 +702,33 @@
 {"query": "банка сгущенки", "tag": "quantity", "name": "сгущ", "amount": {"value": 1, "unit": "pack"}, "grams": [300, 420]}
 {"query": "бутылка молока", "tag": "quantity", "name": "^молоко($| [0-9.]+%| коровье| цельное)", "amount": {"value": 1, "unit": "pack"}, "grams": [900, 1100]}
 {"query": "пачка макарон", "tag": "quantity", "name": "^макароны", "amount": {"value": 1, "unit": "pack"}, "grams": [400, 1000]}
+{"query": "копченая килька", "tag": "prep", "name": "^килька", "cook": "копч"}
+{"query": "вареный кускус", "tag": "prep", "name": "^кус-?кус$", "cook": "вар"}
+{"query": "жареные луковые кольца", "tag": "prep", "name": "^луковые кольца$", "cook": "жар"}
+{"query": "копченый свиной окорок", "tag": "prep", "name": "окорок", "cook": "копч"}
+{"query": "отварная киноа", "tag": "prep", "name": "^киноа$", "cook": "вар"}
+{"query": "вареное пшено", "tag": "prep", "name": "^пшено$", "cook": "вар"}
+{"query": "копченая ряпушка", "tag": "prep", "name": "^ряпушка$", "cook": "копч"}
+{"query": "сушеный угорь", "tag": "prep", "name": "^угорь$", "cook": "суш|вял"}
+{"query": "жареные семена льна", "tag": "prep", "name": "^семена льна$", "cook": "жар"}
+{"query": "pepsi", "tag": "brand", "name": "^пепси$", "brand": "pepsi"}
+{"query": "пепси макс", "tag": "brand", "name": "^пепси макс$"}
+{"query": "pepsi max", "tag": "brand", "name": "^пепси макс$"}
+{"query": "маунтин дью", "tag": "brand", "name": "^маунтин дью$"}
+{"query": "mountain dew", "tag": "brand", "name": "^маунтин дью$"}
+{"query": "доктор пеппер", "tag": "brand", "name": "^доктор пеппер$"}
+{"query": "швепс тоник", "tag": "brand", "name": "тоник", "brand": "schweppes"}
+{"query": "эвервесс кола", "tag": "brand", "name": "^эвервесс кола$"}
+{"query": "буратино", "tag": "names", "name": "буратино"}
+{"query": "липтон айс ти лимон", "tag": "brand", "name": "лимон", "brand": "lipton"}
+{"query": "фьюз ти", "tag": "brand", "name": "fuse tea"}
+{"query": "энергетик горилла", "tag": "brand", "name": "gorilla"}
+{"query": "флеш ап", "tag": "brand", "name": "flash up"}
+{"query": "святой источник", "tag": "brand", "name": "святой источник"}
+{"query": "аква минерале", "tag": "brand", "name": "аква минерале|aqua minerale", "brand": "aquaMinerale"}
+{"query": "ессентуки 17", "tag": "basic", "name": "^ессентуки 17$"}
+{"query": "сок рич апельсиновый", "tag": "brand", "name": "апельсин", "brand": "rich"}
+{"query": "сок j7 яблочный", "tag": "brand", "name": "яблоч", "brand": "j7"}
+{"query": "сок добрый яблочный", "tag": "brand", "name": "яблоч", "brand": "dobry"}
+{"query": "квас никола", "tag": "brand", "name": "квас", "brand": "nikola"}
+{"query": "sprite", "tag": "brand", "name": "^спрайт$"}

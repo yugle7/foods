@@ -19,16 +19,12 @@ SYNONYMS = {'omelette': ['omelet'], 'yoghurt': ['yogurt'], 'yoghourt': ['yogurt'
             'chilli': ['chili'], 'decaf': ['decaffeinated'], 'flavour': ['flavor'], 'flavoured': ['flavored'],
             'fibre': ['fiber'], 'savoury': ['savory']}
 
-# "without X" (search.free_from): dishes without the allergen X (values - allergens of the catalog; FREE_FROM
-# below - the same with keys in lemma form); "without sugar" - dishes with almost no added sugar
-FREE_FROM_WORDS = {'lactose': 'lactose', 'gluten': 'gluten', 'milk': "cow's milk", 'dairy': "cow's milk",
-                   'egg': 'eggs', 'nut': 'tree nuts', 'peanut': 'peanuts', 'soy': 'soy', 'fish': 'fish',
-                   'honey': 'honey', 'sesame': 'sesame', 'mustard': 'mustard', 'celery': 'celery', 'pork': 'pork'}
+# "without X" (search.free_from): dishes without the allergen X (values - keys of allergens; FREE_FROM below -
+# the same with words in lemma form); "without sugar" - dishes with almost no added sugar
+FREE_FROM_WORDS = {'lactose': 'lactose', 'gluten': 'gluten', 'milk': 'cowsMilk', 'dairy': 'cowsMilk', 'egg': 'eggs',
+                   'nut': 'treeNuts', 'peanut': 'peanuts', 'soy': 'soy', 'fish': 'fish', 'honey': 'honey',
+                   'sesame': 'sesame', 'mustard': 'mustard', 'celery': 'celery', 'pork': 'pork'}
 SUGAR_WORDS = {'sugar'}
-
-# The product's original state: with no stage in the query, the best for produce eaten as is (search.COOK_PLAIN),
-# the worst for meat, fish and grains (search.raw_food)
-PLAIN_COOKS = {'fresh', 'raw'}
 
 # Purpose stays with the next word too: "seasoning for soup" -> "for soup", "seasoning" - a seasoning, not a soup
 PURPOSE_WORDS = {'for'}

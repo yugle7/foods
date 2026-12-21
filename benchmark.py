@@ -2,10 +2,11 @@
 
 Наборы запросов:
 - manual: {язык}/benchmark.jsonl - запросы, как их пишут пользователи, и правило, какое блюдо - правильный ответ:
-  регулярные выражения для name, brand (целиком) и cook (ищется в name, этапах cooks и equipment); ok - несколько
-  правил на выбор; amount - количество запроса {"value", "unit"} (search.parse_amount): с другим ответ неправильный,
-  без amount в запросе количества нет; grams - [от, до] веса количества в ответе (search.amount_of): с другим весом
-  ответ неправильный, без веса (grams: null) - нет, такие считает строка «вес не найден»;
+  регулярные выражения для name, brand (ключ, целиком) и cook (ищется в name и фразах cooks, их preps и equipment);
+  ok - несколько правил на выбор; amount - количество запроса {"value", "unit"} (search.parse_amount): с другим
+  ответ неправильный, без amount в запросе количества нет; grams - [от, до] веса количества в ответе
+  (search.amount_of): с другим весом ответ неправильный, без веса (grams: null) - нет, такие считает строка
+  «вес не найден»;
 - synthetic: из коротких названий каталога - название, альтернативное название (names), опечатка, обратный порядок
   слов, + бренд, + способ приготовления, + оборудование, + граммы до или после названия. Правильный ответ - блюдо с тем
   же названием (тот же набор начальных форм слов в name или names), с брендом, этапом приготовления и оборудованием из
@@ -49,9 +50,30 @@ def split_of(text: str) -> str:
     return 'test' if zlib.crc32(normal(text).encode()) % 2 else 'dev'
 
 
+def phrases_of(table: str) -> dict:
+    """Фразы таблицы языка, как в файле (а не в начальной форме): {значение: [фразы]}."""
+    phrases = defaultdict(list)
+    for phrase, value in search.read_table(table).items():
+        phrases[value].append(phrase)
+    return phrases
+
+
+# Бренды, этапы и оборудование блюда - ключи: словами языка это фразы таблиц
+BRAND_PHRASES, COOK_PHRASES, EQUIPMENT_PHRASES = phrases_of('brands'), phrases_of('cooks'), phrases_of('equipment')
+
+
+def stage_phrases(food: dict) -> list[str]:
+    """Этапы приготовления, их общие способы (search.PREPS) и оборудование блюда словами языка - фразами таблиц."""
+    cooks = {stage for cook in food.get('cooks', []) for stage in (cook, search.PREPS[cook])}
+    return [*(phrase for cook in sorted(cooks) for phrase in COOK_PHRASES.get(cook, [])),
+            *EQUIPMENT_PHRASES.get(food.get('equipment'), [])]
+
+
 def fits(rule: dict, food: dict) -> bool:
+    """Блюдо подходит под правило: name - в названии, brand - ключ бренда целиком, cook - в названии или фразах
+    этапов и оборудования блюда."""
     name = normal(food['name'])
-    cooks = ' '.join([name, *food.get('cooks', []), food.get('equipment', '')])
+    cooks = ' '.join([name, *stage_phrases(food)])
     return bool(re.search(rule['name'], name)
                 and re.fullmatch(rule.get('brand', '.*'), food.get('brand', ''))
                 and re.search(rule.get('cook', ''), cooks))
@@ -93,12 +115,9 @@ def dish_keys(food: dict) -> set:
     и оборудования."""
     keys = {name_key(text) for text in [food['name'], *food.get('names', [])]}
     name = name_key(food['name'])
-    if food.get('brand'):
-        keys |= {name - name_key(food['brand']), name | name_key(food['brand'])}
-    for cook in food.get('cooks', []):
-        keys.add(name | name_key(cook))
-    if food.get('equipment'):
-        keys.add(name | name_key(food['equipment']))
+    for phrase in BRAND_PHRASES.get(food.get('brand'), []):
+        keys |= {name - name_key(phrase), name | name_key(phrase)}
+    keys |= {name | name_key(phrase) for phrase in stage_phrases(food)}
     return keys
 
 
@@ -123,14 +142,6 @@ def reverse_words(words: list[str]) -> str:
     return ' '.join(word for group in reversed(groups) for word in group)
 
 
-def phrases_of(table: str) -> dict:
-    """Фразы таблицы языка, как в файле (а не в начальной форме): {значение: [фразы]}."""
-    phrases = defaultdict(list)
-    for phrase, value in search.read_table(table).items():
-        phrases[value].append(phrase)
-    return phrases
-
-
 def typo(word: str, rng: random.Random) -> str:
     i = rng.randrange(1, len(word) - 1)
     letter = rng.choice(TYPO_LETTERS[build.LANGUAGE])
@@ -140,7 +151,6 @@ def typo(word: str, rng: random.Random) -> str:
 def synthetic_cases(split: str):
     """Запросы из случайных коротких (до 4 слов) названий каталога этой части."""
     foods = search.load_foods()[0]
-    brand_phrases, cook_phrases, equipment_phrases = phrases_of('brands'), phrases_of('cooks'), phrases_of('equipment')
     grams_phrases = phrases_of('units')['g']
     pool = sorted({food['name'] for food in foods if len(food['name'].split()) <= 4 and split_of(food['name']) == split})
     rng = random.Random(split)
@@ -164,15 +174,15 @@ def synthetic_cases(split: str):
             yield ' '.join(typo(word, rng) if j == i else word for j, word in enumerate(words)), 'typo', same_name(key)
         if len(words) > 1:
             yield reverse_words(words), 'order', same_name(key)
-        phrases = [phrase for phrase in brand_phrases.get(food.get('brand'), []) if phrase not in normal(name)]
+        phrases = [phrase for phrase in BRAND_PHRASES.get(food.get('brand'), []) if phrase not in normal(name)]
         if phrases:
             yield f'{name} {rng.choice(phrases)}', 'brand', same_name(key, brand=food['brand'])
-        cooks = [cook for cook in food.get('cooks', []) if cook in cook_phrases]
+        cooks = [cook for cook in food.get('cooks', []) if cook in COOK_PHRASES]
         if cooks:
             cook = rng.choice(cooks)
-            yield f'{rng.choice(cook_phrases[cook])} {name}', 'cook', same_name(key, cook=cook)
-        if food.get('equipment') in equipment_phrases:
-            phrase = equipment_rng.choice(equipment_phrases[food['equipment']])
+            yield f'{rng.choice(COOK_PHRASES[cook])} {name}', 'cook', same_name(key, cook=cook)
+        if food.get('equipment') in EQUIPMENT_PHRASES:
+            phrase = equipment_rng.choice(EQUIPMENT_PHRASES[food['equipment']])
             yield f'{name} {phrase}', 'equipment', same_name(key, equipment=food['equipment'])
         grams, phrase = amount_rng.choice(GRAMS), amount_rng.choice(grams_phrases)
         query = amount_rng.choice((f'{name} {grams} {phrase}', f'{grams} {phrase} {name}'))

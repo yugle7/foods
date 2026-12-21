@@ -21,8 +21,10 @@ import language as LANG
 # языка в путь импорта добавляют build.py и benchmark.py по аргументу, тесты языка запускаются из нее; в архиве
 # облачной функции (build.py) - language.py рядом с search.py. Рядом с правилами - папка data: таблицы фраз
 # (brands.json, cooks.json, equipment.json, units.json, colloquial.json) и каталог catalog.pickle - блюда с индексом
-# и словами названий, его собирает build.py
+# и словами названий, его собирает build.py. Таблицы, общие для языков (preps.json), - в папке data рядом
+# с search.py; в архиве это та же папка data
 DATA = Path(LANG.__file__).parent / 'data'
+SHARED = Path(__file__).parent / 'data'
 CATALOG = DATA / 'catalog.pickle'
 
 # ---------------------------------------------------------------------------
@@ -30,13 +32,14 @@ CATALOG = DATA / 'catalog.pickle'
 # ---------------------------------------------------------------------------
 
 # Ключи поиска (подзапросы) - сочетания полей разбора запроса - и их вес: чем больше полей совпало, тем выше.
+# Способ приготовления в ключе - общий (prep, см. PREPS): «жаренная на масле курица» находит и просто жареную.
 # Бренд без названия - только для запроса из одного бренда («pringles», «ред булл»): блюдо бренда с любым названием
 CONFIDENCE = {
     ('brand',): 0.5,
     ('name',): 0.7,
-    ('name', 'cook'): 0.8,
+    ('name', 'prep'): 0.8,
     ('name', 'brand'): 0.9,
-    ('name', 'cook', 'brand'): 1
+    ('name', 'prep', 'brand'): 1
 }
 
 # Сколько слов названия можно отбросить в одном варианте: длинное название не должно давать 2^n вариантов
@@ -89,16 +92,19 @@ BRAND_OTHER = 0.3
 BRAND_MISSING = 0.5
 BRAND_EXTRA = 0.95
 
-# То же для способа приготовления: у блюда другие этапы / этапов нет. В запросе способа нет, у блюда есть - лучше
-# готовое к еде: исходное состояние (LANG.PLAIN_COOKS: свежее, сырое) готового как есть продукта - свежие овощи,
+# То же для способа приготовления: у блюда этап с тем же общим способом (prep, см. PREPS: «жареное на масле»
+# на «жареное») / другие этапы / этапов нет. В запросе способа нет, у блюда есть - лучше
+# готовое к еде: исходное состояние (PLAIN_COOKS: свежее, сырое) готового как есть продукта - свежие овощи,
 # фрукты, зелень / другие этапы / исходное состояние продукта, который едят приготовленным (raw_food: мясо, рыба,
 # крупы). Из одноименных записей, которые отличаются только этапами: «помидор» -> свежий, а не вяленый или жареный,
 # «камбала» -> вареная, а не сырая, «пшено» -> вареное
+COOK_PREP = 0.85
 COOK_OTHER = 0.5
 COOK_MISSING = 0.7
 COOK_PLAIN = 0.99
 COOK_EXTRA = 0.98
 COOK_RAW = 0.97
+PLAIN_COOKS = {'fresh', 'raw'}
 
 # Продукт, который едят приготовленным (по составу в 100 г): мясо, рыба, морепродукты, яйца - белка не меньше
 # RAW_PROTEIN г и не меньше RAW_PROTEIN_SHARE энергии (не шпинат: 3 г); сухие крупы, бобовые, макароны, мука - воды
@@ -197,16 +203,21 @@ def lemma_table(name: str) -> dict:
     return {' '.join(map(LANG.lemma, tokenize(phrase))): value for phrase, value in read_table(name).items()}
 
 
-# Бренды запроса: {слова бренда: бренд, как он записан в каталоге}; фразы файла - в токенах запроса (см. tokenize)
+# Бренды запроса: {слова бренда: ключ бренда каталога}; фразы файла - в токенах запроса (см. tokenize).
+# Бренды, этапы, оборудование и аллергены каталога - ключи camelCase, общие для языков: перевод - в приложении
 BRANDS = {' '.join(tokenize(phrase)): brand for phrase, brand in read_table('brands').items()}
 BRAND_WORDS = {word for phrase in BRANDS for word in phrase.split()}
 
 # Способы приготовления запроса: {фраза: один этап из cooks каталога}; фразы файла - в любой форме:
-# «жареная», «жареные» -> "жареный": "жареное"; «на пару» -> "на пара": "на пару"
+# «жареная», «жареные» -> "жареный": "fried"; «на пару» -> "на пара": "steamed"
 COOKS = lemma_table('cooks')
 
-# Оборудование запроса - так же: {фраза: equipment каталога}; «в духовке» -> "в духовка": "духовка".
-# Способ и оборудование - разные фразы: «жареная на гриле» -> жареное + гриль
+# Общий способ этапа (prep) - ключ camelCase, общий для языков: {этап: prep}; общий этап - сам себе prep:
+# "ovenBaked": "baked", "baked": "baked". Не способы приготовления (сухое вино, пастеризованное) - сами по себе
+PREPS = json.loads((SHARED / 'preps.json').read_text(encoding='utf-8'))
+
+# Оборудование запроса - так же: {фраза: equipment каталога}; «в духовке» -> "в духовка": "oven".
+# Способ и оборудование - разные фразы: «жареная на гриле» -> fried + grill
 EQUIPMENT = lemma_table('equipment')
 
 # Единицы количества запроса - так же: {фраза: единица}; «стакана» -> "стакан": "cup", «ч. л.» -> "ч л": "tsp"
@@ -236,7 +247,7 @@ def find_brands(tokens: list[str]) -> list:
 
 
 def find_cooks(tokens: list[str]) -> list:
-    """Способы приготовления в токенах запроса (этап из cooks каталога), слова в любой форме: «жареная» -> жареное."""
+    """Способы приготовления в токенах запроса (этап из cooks каталога), слова в любой форме: «жареная» -> fried."""
     return find_phrases(list(map(LANG.lemma, tokens)), COOKS)
 
 
@@ -461,9 +472,10 @@ def parse_foods(query: str) -> list[dict]:
 
 
 def subquery_keys(name: str, cook: str | None, brand: str | None):
-    """Ключи поиска из названия, способа и бренда с весами CONFIDENCE (ключи с пустыми полями пропускаются,
-    ключи без названия - только при пустом названии): "грудка куриный", 0.7; "грудка куриный жареное", 0.8; ..."""
-    fields = {'name': name, 'cook': cook, 'brand': brand}
+    """Ключи поиска из названия, общего способа этапа cook (PREPS) и бренда с весами CONFIDENCE (ключи с пустыми
+    полями пропускаются, ключи без названия - только при пустом названии): "грудка куриный", 0.7;
+    "грудка куриный fried", 0.8 (и для cook "friedInOil"); ..."""
+    fields = {'name': name, 'prep': PREPS.get(cook), 'brand': brand}
     for keys, confidence in CONFIDENCE.items():
         if all(fields[key] for key in keys) and ('name' in keys or not name):
             yield ' '.join(fields[key] for key in keys), confidence
@@ -525,8 +537,8 @@ def split_name(name: str) -> list[str]:
 @lru_cache(maxsize=100_000)
 def dish_names(text: str, brand: str | None, cooks: tuple, equipment: str | None = None) -> tuple:
     """Слова названия блюда (как в name_words): все и без слов его собственных бренда, этапов приготовления
-    и оборудования. «жареная куриная грудка» с cooks ("жареное",) -> ({"грудка", "жареный", "куриный"},
-    {"грудка", "куриный"}); «курица-гриль» с оборудованием гриль -> ({"гриль", "курица"}, {"курица"})."""
+    и оборудования. «жареная куриная грудка» с cooks ("fried",) -> ({"грудка", "жареный", "куриный"},
+    {"грудка", "куриный"}); «курица-гриль» с оборудованием grill -> ({"гриль", "курица"}, {"курица"})."""
     tokens = tokenize(text)
     own = set()
     for span, cook in find_cooks(tokens):
@@ -602,21 +614,24 @@ def raw_food(nutrients: dict) -> bool:
 
 
 def cook_factor(cook: str | None, dish_cooks: list, raw: bool = False) -> float:
-    """Совпадение способа приготовления разбора запроса с одним из этапов блюда (см. COOK_*); raw - продукт едят
-    приготовленным (raw_food). Без способа в запросе исходное состояние вместе с другими этапами (свежее
-    и замороженное) - COOK_EXTRA."""
+    """Совпадение способа приготовления разбора запроса с одним из этапов блюда - этапа или его общего способа
+    (PREPS, см. COOK_*); raw - продукт едят приготовленным (raw_food). Без способа в запросе исходное состояние
+    вместе с другими этапами (свежее и замороженное) - COOK_EXTRA."""
     if cook:
-        return 1.0 if cook in dish_cooks else COOK_OTHER if dish_cooks else COOK_MISSING
+        if cook in dish_cooks:
+            return 1.0
+        return COOK_PREP if PREPS[cook] in {PREPS[dish_cook] for dish_cook in dish_cooks} else \
+            COOK_OTHER if dish_cooks else COOK_MISSING
     if not dish_cooks:
         return 1.0
-    if set(dish_cooks) <= LANG.PLAIN_COOKS:
+    if set(dish_cooks) <= PLAIN_COOKS:
         return COOK_RAW if raw else COOK_PLAIN
     return COOK_EXTRA
 
 
 @lru_cache(maxsize=None)
 def equipment_cooks() -> dict:
-    """Обычные этапы оборудования - те, с которыми оно встречается в каталоге: {"духовка": {"запеченное", ...}}."""
+    """Обычные этапы оборудования - те, с которыми оно встречается в каталоге: {"oven": {"ovenBaked", ...}}."""
     usual = defaultdict(set)
     for food in load_foods()[0]:
         if 'equipment' in food:

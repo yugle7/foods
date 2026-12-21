@@ -1,6 +1,7 @@
 """Сборка поиска языка: каталог {язык}/data/catalog.pickle - блюда {язык}/foods.jsonl с индексом и словами названий
 (поиск загружает его ~0.2 с, а не собирает ~2 с) - и архив облачной функции {язык}/function.zip: код поиска, правила
-языка {язык}/language.py и папка data. Язык - аргумент: функция работает только на нем, настраивать ее не нужно.
+языка {язык}/language.py и папка data - таблицы языка и общие (data/*.json). Язык - аргумент: функция работает
+только на нем, настраивать ее не нужно.
 Локальные тесты и бенчмарк ищут по тому же каталогу: update_catalog пересобирает его, если блюда или код новее.
 Запуск перед каждым деплоем: .venv/bin/python build.py ru|en"""
 import json
@@ -33,7 +34,8 @@ def read_foods() -> list[dict]:
 def build_index(foods: list[dict]) -> dict:
     """Индекс блюд {ключ: [(номер блюда, вес ключа у блюда)]}.
     Ключи - как в search.generate_subqueries: варианты названий блюда (compile_names от name и names) и каждое слово
-    названия (длинное название находится и по одному редкому слову: «твикс»), с каждым этапом cooks и брендом;
+    названия (длинное название находится и по одному редкому слову: «твикс»), с общим способом (search.PREPS)
+    каждого этапа cooks и брендом;
     вес - похожесть названий (как в search.name_similarity), если в запросе ровно слова ключа: лишние слова блюда
     снижают ее не так сильно, как пропущенные слова запроса. Бренд без названия - с весом 1."""
     index = defaultdict(list)
@@ -79,7 +81,7 @@ def save_catalog():
 
 def update_catalog():
     """Пересобрать каталог, если его нет или блюда и код, от которого зависит индекс, новее."""
-    sources = [FOODS, Path(__file__), ROOT / 'search.py', Path(search.LANG.__file__)]
+    sources = [FOODS, Path(__file__), ROOT / 'search.py', Path(search.LANG.__file__), search.SHARED / 'preps.json']
     if not search.CATALOG.exists() or search.CATALOG.stat().st_mtime < max(path.stat().st_mtime for path in sources):
         save_catalog()
 
@@ -90,7 +92,7 @@ def main():
         for name in CODE:
             archive.write(ROOT / name, name)
         archive.write(search.LANG.__file__, 'language.py')
-        for path in [*sorted(search.DATA.glob('*.json')), search.CATALOG]:
+        for path in [*sorted(search.DATA.glob('*.json')), *sorted(search.SHARED.glob('*.json')), search.CATALOG]:
             archive.write(path, f'data/{path.name}')
     print(f'{ARCHIVE.name}: {ARCHIVE.stat().st_size / 2 ** 20:.1f} МБ')
 

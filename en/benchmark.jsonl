@@ -96,8 +96,8 @@
 {"query": "fried potatoes", "tag": "cook", "name": "^(fried )?potato(es)?$", "cook": "fri"}
 {"query": "baked apple", "tag": "cook", "name": "^(baked )?apples?$", "cook": "bak"}
 {"query": "steamed rice", "tag": "cook", "name": "^(white )?rice$", "cook": "steam"}
-{"query": "big mac", "tag": "brand", "name": "^big mac$", "brand": "mcdonald's"}
-{"query": "mcdonalds fries", "tag": "brand", "name": "^french fries$", "brand": "mcdonald's"}
+{"query": "big mac", "tag": "brand", "name": "^big mac$", "brand": "mcdonalds"}
+{"query": "mcdonalds fries", "tag": "brand", "name": "^french fries$", "brand": "mcdonalds"}
 {"query": "kfc wings", "tag": "brand", "name": "wings", "brand": "kfc"}
 {"query": "lays chips", "tag": "brand", "name": "chips", "brand": "lays"}
 {"query": "coca cola", "tag": "brand", "name": "^coca-cola$"}
@@ -107,15 +107,15 @@
 {"query": "whopper", "tag": "brand", "name": "^whopper( sandwich)?$"}
 {"query": "pringles", "tag": "brand", "name": ".", "brand": "pringles"}
 {"query": "oreo", "tag": "brand", "name": "oreo"}
-{"query": "red bull", "tag": "brand", "name": "energy drink|red bull", "brand": "red bull"}
+{"query": "red bull", "tag": "brand", "name": "energy drink|red bull", "brand": "redBull"}
 {"query": "mcflurry", "tag": "brand", "name": "mcflurry"}
 {"query": "chicken mcnuggets", "tag": "brand", "name": "mcnuggets"}
 {"query": "chobani greek yogurt", "tag": "brand", "name": "greek yogh?urt", "brand": "chobani"}
 {"query": "milka chocolate", "tag": "brand", "name": "chocolate", "brand": "milka"}
-{"query": "alpen gold chocolate", "tag": "brand", "name": "chocolate", "brand": "alpen gold"}
+{"query": "alpen gold chocolate", "tag": "brand", "name": "chocolate", "brand": "alpenGold"}
 {"query": "heinz ketchup", "tag": "brand", "name": "ketchup", "brand": "heinz"}
 {"query": "kfc chicken", "tag": "brand", "name": "chicken", "brand": "kfc"}
-{"query": "burger king fries", "tag": "brand", "name": "^french fries$", "brand": "burger king"}
+{"query": "burger king fries", "tag": "brand", "name": "^french fries$", "brand": "burgerKing"}
 {"query": "milk 2.5%", "tag": "number", "name": "^milk 2.5%$"}
 {"query": "milk 3.2%", "tag": "number", "name": "^milk 3.2%$"}
 {"query": "milk 1%", "tag": "number", "name": "^milk 1%$"}
@@ -302,3 +302,23 @@
 {"query": "can of beer", "tag": "quantity", "name": "beer", "amount": {"value": 1, "unit": "pack"}, "grams": [330, 600]}
 {"query": "can of beans", "tag": "quantity", "name": "^beans?$", "amount": {"value": 1, "unit": "pack"}, "grams": [200, 425]}
 {"query": "bottle of milk", "tag": "quantity", "name": "^milk($| [0-9.]+%| whole)", "amount": {"value": 1, "unit": "pack"}, "grams": [900, 1100]}
+{"query": "boiled quinoa", "tag": "prep", "name": "^quinoa$", "cook": "boil"}
+{"query": "smoked vendace", "tag": "prep", "name": "^vendace$", "cook": "smok"}
+{"query": "canned figs", "tag": "prep", "name": "^figs$", "cook": "can"}
+{"query": "baked yellowfin tuna", "tag": "prep", "name": "^yellowfin tuna$", "cook": "bak"}
+{"query": "fried scallops", "tag": "prep", "name": "^scallop", "cook": "fri"}
+{"query": "boiled millet", "tag": "prep", "name": "^millet$", "cook": "boil"}
+{"query": "fried flax seeds", "tag": "prep", "name": "^flax seeds$", "cook": "fri"}
+{"query": "smoked salmon fillet", "tag": "prep", "name": "^salmon fillet", "cook": "smok"}
+{"query": "pepsi", "tag": "brand", "name": "^pepsi$"}
+{"query": "pepsi max", "tag": "brand", "name": "^pepsi max$"}
+{"query": "diet pepsi", "tag": "brand", "name": "^pepsi light$"}
+{"query": "mountain dew", "tag": "brand", "name": "^mountain dew$"}
+{"query": "dr pepper", "tag": "brand", "name": "^dr pepper$"}
+{"query": "schweppes tonic", "tag": "brand", "name": "tonic", "brand": "schweppes"}
+{"query": "tonic water", "tag": "names", "name": "tonic"}
+{"query": "lipton ice tea lemon", "tag": "brand", "name": "^lipton ice tea lemon$"}
+{"query": "fuse tea", "tag": "brand", "name": "fuse tea"}
+{"query": "evervess cola", "tag": "brand", "name": "^evervess cola$"}
+{"query": "nikola kvass", "tag": "brand", "name": "kvass", "brand": "nikola"}
+{"query": "sprite", "tag": "brand", "name": "^sprite$"}

@@ -84,7 +84,7 @@ def alcohol(food: dict) -> tuple[float, bool, str] | None:
     known = food.get('nutrients', {}).get('alcohol', 0.001) != 0.001  # спирт уже есть, и 0 у безалкогольных
     if known or NOT_DRINK.search(name) or not (recipe or kind or non_alcoholic):
         return None
-    if brand in ('kfc', 'макдоналдс') and recipe or brand == 'макдоналдс' and not kind:
+    if brand in ('kfc', 'mcdonalds') and recipe or brand == 'mcdonalds' and not kind:
         return None  # мохито, пунши, дайкири фастфуда - лимонады
     energy, protein, fat, carbs = (number(food, k) for k in ('energy', 'protein', 'fat', 'carbohydrate'))
     rest = (energy - 4 * protein - 9 * fat - 4 * carbs) / 7
@@ -95,9 +95,9 @@ def alcohol(food: dict) -> tuple[float, bool, str] | None:
         return (grams(0.5, carbs) if 'пиво' in name else 0.0), moved, 'безалкогольный'
     if m := re.search(r'(\d+(?:[.,]\d+)?)\s*(%|градус)', name):
         return grams(float(m[1].replace(',', '.')), carbs), moved, f'крепость в названии {m[1]}%'
-    for brand, abv in {**LIQUEURS, **BRANDS}.items():
-        if brand in name:
-            return grams(abv, carbs), moved, f'крепость {brand} {abv}%'
+    for label, abv in {**LIQUEURS, **BRANDS}.items():
+        if label in name:
+            return grams(abv, carbs), moved, f'крепость {label} {abv}%'
     if recipe and (not kind or 'глинтвейн' in name):
         return (rest, moved, 'по энергии рецепта') if rest >= 1.5 else None
     typical, low, high = kind

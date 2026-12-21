@@ -92,10 +92,10 @@ PRODUCT = set('''
 лист листья микрозелень айсберг виноград
 '''.split())
 
-FASTFOOD = {'макдоналдс', 'kfc', 'крошка-картошка', 'фаст-фуд', 'бургер кинг', 'subway', 'taco bell', 'wendys',
-            'popeyes', 'pizza hut', 'applebees', 'dominos', 'little caesars', 'dennys', 'papa johns',
-            'вкусно и точка', 'cracker barrel', 'общепит'}
-BABY = {'фрутоняня', 'бабушкино лукошко', 'агуша', 'gerber', 'тема', 'спеленок', 'heinz', 'беллакт'}
+FASTFOOD = {'mcdonalds', 'kfc', 'kroshkaKartoshka', 'fastFood', 'burgerKing', 'subway', 'tacoBell', 'wendys',
+            'popeyes', 'pizzaHut', 'applebees', 'dominos', 'littleCaesars', 'dennys', 'papaJohns', 'vkusnoITochka',
+            'crackerBarrel', 'canteen'}
+BABY = {'frutonyanya', 'babushkinoLukoshko', 'agusha', 'gerber', 'tema', 'spelenok', 'heinz', 'bellakt'}
 FASTFOOD_NOT_DISH = re.compile(
     r'кофе|латте|капучин|эспрессо|американо|\bраф\b|\bчай|\bсок|\bвода|\bкола\b|кока-кола|спрайт|фанта|пепси|миринд|лимонад|\bморс|'
     r'коктейл|шейк|смусси|смузи|фраппе|глясе|гляссе|какао|мороженое|мороженн|макфлур|\bсанд[эе]\b|рожок|соус|кетчуп|'
@@ -104,8 +104,8 @@ FASTFOOD_NOT_DISH = re.compile(
     r'дюшес|тоник|энергетик|морожен|рожок|вафельн|пирожное|десерт|сабле|черри берри|бустер|фрешер|флай|пекан|'
     r'клюква и изюм|кусок курицы|треугольник|яблочные дольки|кукуруза|луковые кольца|хашбраун|пунш|дайкири|санрайз|'
     r'максанди|клубничный фреш')
-PRESERVED = {'консервированное', 'маринованное', 'соленое', 'малосольное', 'квашеное', 'копченое', 'вяленое',
-             'сушеное', 'солено-сушеное', 'холодного копчения', 'горячего копчения'}
+PRESERVED = {'canned', 'pickled', 'salted', 'smoked', 'airDried', 'dried', 'saltedAndDried', 'coldSmoked',
+             'hotSmoked'}
 
 COMPONENT = re.compile(
     r'^(картоф|картош|пюре|рис|греч|булгур|кускус|киноа|макарон|спагет|лапш|вермиш|овощ|гриб|шампиньон|опят|сыр|'
@@ -243,10 +243,10 @@ def by_head(food: dict, name: str, head: str, ids: bool) -> tuple[bool, str]:
     if 'завтрак' in start:
         return (brand in FASTFOOD or bool(re.search(r'яйц|яич|омлет|бекон|сосиск|блин|сырник|запеканк', name))), 'завтрак'
     if 'лапша' in start and re.search(r'^лапша куриная|^куриная лапша|^лапша по-домашнему', name) \
-            and brand != 'роллтон' and not INSTANT.search(name):
+            and brand != 'rollton' and not INSTANT.search(name):
         return True, 'лапша'
     if 'лапша' in start or head == 'рамен-лапша':
-        if brand == 'роллтон' or INSTANT.search(name) or re.search(r'обогащен|шебекин|рамен-лапша', name):
+        if brand == 'rollton' or INSTANT.search(name) or re.search(r'обогащен|шебекин|рамен-лапша', name):
             return False, 'лапша'
         return (components_after_with(name) or bool(re.search(r'\bwok\b|\bвок\b|по-|суп|лагман|удон с|соба с', name))
                 and not cooks & PRESERVED), 'лапша'
@@ -317,7 +317,7 @@ def by_head(food: dict, name: str, head: str, ids: bool) -> tuple[bool, str]:
                       r'техасски)\w+', name) and not re.search(r'стейк|ломтики|\bфри\b|для жарки|рыбка', name)):
             return True, 'основной по-'
         if SAUCE_IN.search(name) and not re.search(r'фасол|горох|горош|\bнут|чечевиц|кукуруз', name) \
-                and brand != 'балтийский берег':
+                and brand != 'baltiyskyBereg':
             return True, 'основной в соусе'
         return False, 'основной'
     if start & PRODUCT:

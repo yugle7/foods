@@ -67,7 +67,9 @@ SWEET = re.compile(
     r'торт|пирожн|печенье|пряник|вафл|кекс|маффин|пончик|донат|круассан|чизкейк|десерт|пудинг|морожен|желе|сгущ|'
     r'глазир|глазур|топпинг|кетчуп|барбекю|терияки|хлопья|мюсли|гранол|сладк|засахар|цукат|в сиропе|nutella|нутелл|'
     r'шербет|щербет|нуга|трюфел|безе|меренг|эклер|профитрол|штрудел|слойк[аи] с (яблок|вишн|джем|повидл)|булочк|'
-    r'сдоб|пирог с (яблок|вишн|ягод|черник|творог)|ватрушк|плюшк|синнабон|коктейль|смузи|кисель|какао')
+    r'сдоб|пирог с (яблок|вишн|ягод|черник|творог)|ватрушк|плюшк|синнабон|коктейль|смузи|кисель|какао|'
+    r'\b(пепси|pepsi|спрайт|sprite|фанта|fanta|миринда|mirinda|7up|швепс|schweppes|тоник|маунтин дью|mountain dew|'
+    r'доктор пеппер|dr pepper|эвервесс|evervess|энергетик)\b|холодн[а-я]* чай|ice tea|айс ти|nestea|fuse tea')
 DAIRY = re.compile(r'молок|молоч|кефир|ряженк|йогурт|творог|творож|сырок|простокваш|айран|\bтан\b|сливк|сметан|'
                    r'морожен|сгущ|ацидофил|бифидок|варенец|снежок|латте|капучино|какао')
 BREAD = re.compile(r'хлеб|батон|булк|багет|лаваш|бублик|баранк|сушк|сухар|хлебц|блин|оладь|сырник|панкейк|тост')
@@ -187,7 +189,7 @@ def unsalted_home_dish(food: dict, sodium: float, estimated: bool) -> bool:
     name = food['name'].lower().replace('ё', 'е')
     return bool(sodium < SODIUM_NATURAL and HOME_DISH.search(name) and not SWEET.search(name)
                 and not DAIRY.search(name) and not NOT_HOME_DISH.search(name) and not NO_SALT.search(name)
-                and 'сырое' not in food.get('cooks', ())
+                and 'raw' not in food.get('cooks', ())
                 and (estimated or not any(key in food for key in ('brand', 'usda', 'off'))))
 
 

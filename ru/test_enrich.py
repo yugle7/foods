@@ -49,13 +49,13 @@ class SaltTest(unittest.TestCase):
                      'салат овощной без заправки'):
             self.assertFalse(enrich.unsalted_home_dish({'name': name}, 5, estimated=True), name)
         self.assertTrue(enrich.unsalted_home_dish({'name': 'паста с креветками'}, 90, estimated=True))
-        self.assertFalse(enrich.unsalted_home_dish({'name': 'шашлык', 'cooks': ['сырое']}, 60, estimated=True))
+        self.assertFalse(enrich.unsalted_home_dish({'name': 'шашлык', 'cooks': ['raw']}, 60, estimated=True))
 
     def test_sodium_of_source_is_kept_but_estimated_sodium_of_dish_with_source_is_salted(self):
         self.assertFalse(enrich.unsalted_home_dish({'name': 'плов с курицей', 'usda': 1}, 73, estimated=False))
         self.assertTrue(enrich.unsalted_home_dish({'name': 'плов с курицей', 'off': '1'}, 73, estimated=True))
-        self.assertFalse(enrich.unsalted_home_dish({'name': 'плов с курицей', 'brand': 'ашан'}, 73, estimated=False))
-        self.assertTrue(enrich.unsalted_home_dish({'name': 'плов с курицей', 'brand': 'ашан'}, 73, estimated=True))
+        self.assertFalse(enrich.unsalted_home_dish({'name': 'плов с курицей', 'brand': 'auchan'}, 73, estimated=False))
+        self.assertTrue(enrich.unsalted_home_dish({'name': 'плов с курицей', 'brand': 'auchan'}, 73, estimated=True))
 
 
 class EstimateTest(unittest.TestCase):
@@ -105,7 +105,7 @@ class KindTest(unittest.TestCase):
 
     def test_product_even_cooked_or_with_dish_word(self):
         for food in ({'name': 'молоко 3.2%'}, {'name': 'сыр для пиццы'}, {'name': 'чипсы со вкусом шашлыка'},
-                     {'name': 'курица', 'cooks': ['жареное']}, {'name': 'морс клюквенный', 'brand': 'добрый'}):
+                     {'name': 'курица', 'cooks': ['fried']}, {'name': 'морс клюквенный', 'brand': 'dobry'}):
             self.assertIsNone(kinds.kind(food), food)
 
 
@@ -133,16 +133,16 @@ class AlcoholTest(unittest.TestCase):
 
 class AllergensTest(unittest.TestCase):
     def test_products_and_typical_recipe(self):
-        self.assertEqual(allergens.allergens({'name': 'блины'}), ['коровье молоко', 'яйца', 'лактоза', 'глютен'])
+        self.assertEqual(allergens.allergens({'name': 'блины'}), ['cowsMilk', 'eggs', 'lactose', 'gluten'])
         self.assertEqual(allergens.allergens({'name': 'пельмени'}),
-                         ['яйца', 'глютен', 'красное мясо', 'свинина', 'говядина'])
-        self.assertEqual(allergens.allergens({'name': 'яйцо куриное'}), ['яйца'])  # не курица
+                         ['eggs', 'gluten', 'redMeat', 'pork', 'beef'])
+        self.assertEqual(allergens.allergens({'name': 'яйцо куриное'}), ['eggs'])  # не курица
 
     def test_plant_milk_flavor_lactose_free_and_fasting(self):
-        self.assertEqual(allergens.allergens({'name': 'молоко ореховое'}), ['орехи'])
+        self.assertEqual(allergens.allergens({'name': 'молоко ореховое'}), ['treeNuts'])
         self.assertEqual(allergens.allergens({'name': 'чипсы со вкусом краба'}), [])
-        self.assertEqual(allergens.allergens({'name': 'безлактозное молоко'}), ['коровье молоко'])
-        self.assertEqual(allergens.allergens({'name': 'постные блины'}), ['глютен'])
+        self.assertEqual(allergens.allergens({'name': 'безлактозное молоко'}), ['cowsMilk'])
+        self.assertEqual(allergens.allergens({'name': 'постные блины'}), ['gluten'])
 
 
 class NumberedTest(unittest.TestCase):
@@ -160,7 +160,7 @@ class LabelTest(unittest.TestCase):
         self.assertEqual(food['kind'], 'dish')
 
     def test_existing_labels_are_kept_and_empty_ones_are_not_written(self):
-        self.assertEqual(enrich.label({'name': 'блины', 'kind': 'dish', 'allergens': ['яйца']})['allergens'], ['яйца'])
+        self.assertEqual(enrich.label({'name': 'блины', 'kind': 'dish', 'allergens': ['eggs']})['allergens'], ['eggs'])
         self.assertEqual(enrich.label({'name': 'сок яблочный'}), {'name': 'сок яблочный'})
 
 
