@@ -1,5 +1,6 @@
+"""Тесты русской сборки. Запуск: .venv/bin/python -m unittest discover -s ru"""
 import json
-import pickle
+import os
 import tempfile
 import unicodedata
 import unittest
@@ -7,12 +8,11 @@ from collections import Counter
 from pathlib import Path
 from unittest import mock
 
+import build
+import language
 import search
 
-if search.LANGUAGE != 'ru':
-    raise unittest.SkipTest('тесты русской сборки (LANGUAGE=ru)')
-
-import ru
+build.update_catalog()
 
 
 class NormalizeTest(unittest.TestCase):
@@ -128,19 +128,19 @@ class FindCooksTest(unittest.TestCase):
 class CooksFileTest(unittest.TestCase):
     def test_every_cook_is_a_catalog_cook(self):
         catalog = set()
-        with open(search.FOODS, encoding="utf-8") as file:
+        with open(build.FOODS, encoding="utf-8") as file:
             for line in file:
                 catalog.update(json.loads(line).get("cooks", []))
         self.assertEqual(set(search.COOKS.values()) - catalog, set())
 
     def test_every_catalog_cook_has_phrase(self):
-        with open(search.FOODS, encoding="utf-8") as file:
+        with open(build.FOODS, encoding="utf-8") as file:
             catalog = {cook for line in file for cook in json.loads(line).get("cooks") or []}
         # «панированный» в запросе - обжаренное в панировке
         self.assertEqual(catalog - set(search.COOKS.values()), {"панированное"})
 
     def test_catalog_cooks_are_lists_of_single_stages(self):
-        with open(search.FOODS, encoding="utf-8") as file:
+        with open(build.FOODS, encoding="utf-8") as file:
             for line in file:
                 food = json.loads(line)
                 self.assertNotIn("cook", food)
@@ -164,7 +164,7 @@ class CooksFileTest(unittest.TestCase):
         for phrase in search.COOKS:
             self.assertEqual(" ".join(search.tokenize(phrase)), phrase)
             for word in phrase.split():
-                normal_forms = {parse.normal_form.replace("ё", "е") for parse in ru.MORPH.parse(word)}
+                normal_forms = {parse.normal_form.replace("ё", "е") for parse in language.MORPH.parse(word)}
                 self.assertIn(word, normal_forms, phrase)
 
     def test_real_table_on_real_queries(self):
@@ -183,7 +183,7 @@ class CooksFileTest(unittest.TestCase):
 class EquipmentFileTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        with open(search.FOODS, encoding="utf-8") as file:
+        with open(build.FOODS, encoding="utf-8") as file:
             cls.foods = [json.loads(line) for line in file]
 
     def equipment(self, query):
@@ -205,7 +205,7 @@ class EquipmentFileTest(unittest.TestCase):
         for phrase in search.EQUIPMENT:
             self.assertEqual(" ".join(search.tokenize(phrase)), phrase)
             for word in phrase.split():
-                normal_forms = {parse.normal_form.replace("ё", "е") for parse in ru.MORPH.parse(word)}
+                normal_forms = {parse.normal_form.replace("ё", "е") for parse in language.MORPH.parse(word)}
                 self.assertIn(word, normal_forms, phrase)
 
     def test_catalog_equipment_is_one_string_found_by_table(self):
@@ -356,7 +356,7 @@ class RetrieveCandidatesTest(unittest.TestCase):
     ]
 
     def retrieve(self, query, foods=None):
-        with mock.patch.object(search, "load_foods", return_value=search.build_catalog(foods or self.FOODS)):
+        with mock.patch.object(search, "load_foods", return_value=build.build_catalog(foods or self.FOODS)):
             return search.retrieve_candidates(search.generate_subqueries(search.parse_foods(query)))
 
     def best(self, query):
@@ -391,7 +391,7 @@ class RetrieveCandidatesTest(unittest.TestCase):
         self.assertEqual([(candidate["name"], candidate["matched"]) for candidate in candidates], [("чипсы", 0.5)])
 
     def test_build_index_does_not_change_foods(self):
-        search.build_index(self.FOODS)
+        build.build_index(self.FOODS)
         self.assertEqual(self.FOODS[3], {"name": "cannelloni", "names": ["каннеллони"]})
 
     def test_cook_and_brand_of_food_are_in_keys(self):
@@ -424,23 +424,26 @@ class RetrieveCandidatesTest(unittest.TestCase):
 
 
 class LoadFoodsTest(unittest.TestCase):
-    def test_ready_catalog_file_is_used_instead_of_building(self):
-        catalog = search.build_catalog([{"name": "чипсы"}])
+    def test_catalog_is_built_when_missing_or_older_than_foods_and_then_loaded(self):
         with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "catalog.pickle"
-            path.write_bytes(pickle.dumps(catalog))
-            with mock.patch.object(search, "CATALOG", path), mock.patch.object(search, "build_catalog") as build:
-                self.assertEqual(search.load_foods.__wrapped__(), catalog)
-        build.assert_not_called()
-
-    def test_without_catalog_file_it_is_built(self):
-        with mock.patch.object(search, "CATALOG", Path("/nonexistent/catalog.pickle")), \
-                mock.patch.object(search, "read_foods", return_value=[{"name": "чипсы"}]):
-            foods, index, vocabulary = search.load_foods.__wrapped__()
-        self.assertEqual((foods, index["чипсы"], vocabulary), ([{"name": "чипсы"}], [(0, 1.0)], {"ч": ["чипсы"]}))
+            source, path = Path(directory) / "foods.jsonl", Path(directory) / "catalog.pickle"
+            with mock.patch.object(build, "FOODS", source), mock.patch.object(search, "CATALOG", path):
+                source.write_text('{"name": "чипсы"}\n', encoding="utf-8")
+                build.update_catalog()
+                foods, index, vocabulary = search.load_foods.__wrapped__()
+                self.assertEqual((foods, index["чипсы"], vocabulary),
+                                 ([{"name": "чипсы"}], [(0, 1.0)], {"ч": ["чипсы"]}))
+                source.write_text('{"name": "сухарики"}\n', encoding="utf-8")
+                os.utime(source, (path.stat().st_mtime + 1,) * 2)  # блюда новее каталога
+                build.update_catalog()
+                self.assertEqual(search.load_foods.__wrapped__()[0], [{"name": "сухарики"}])
+                source.write_text('{"name": "сок"}\n', encoding="utf-8")
+                os.utime(source, (path.stat().st_mtime - 1,) * 2)  # каталог новее блюд - не пересобирается
+                build.update_catalog()
+                self.assertEqual(search.load_foods.__wrapped__()[0], [{"name": "сухарики"}])
 
     def test_vocabulary_has_words_as_written_and_lemmas_frequent_first(self):
-        vocabulary = search.build_vocabulary([{"name": "бутерброд с рыбой"}, {"name": "рыба", "names": ["рыбка"]}])
+        vocabulary = build.build_vocabulary([{"name": "бутерброд с рыбой"}, {"name": "рыба", "names": ["рыбка"]}])
         self.assertEqual(vocabulary["р"], ["рыба", "рыбка", "рыбой"])  # рыба: 3 раза, рыбка: 2 (слово и форма), рыбой: 1
 
 
@@ -494,8 +497,8 @@ class CatalogDataTest(unittest.TestCase):
         """Калории - не дальше 35% от расчета по белкам, жирам, углеводам и спирту (4, 9, 4, 7 ккал на грамм); клетчатка
         в углеводах - от 0 до 2 ккал на грамм. Исключения (подсластители, кислоты, записи на проверку) -
         ru/energy_exceptions.json."""
-        exceptions = search.read_table("energy_exceptions")
-        for food in search.read_foods():
+        exceptions = json.loads((build.DIR / "energy_exceptions.json").read_text(encoding="utf-8"))
+        for food in build.read_foods():
             nutrients = {key: value for key, value in (food.get("nutrients") or {}).items() if value != 0.001}
             if str(food["id"]) in exceptions or not all(key in nutrients for key in ("energy", "protein", "fat", "carbohydrate")):
                 continue
@@ -508,13 +511,13 @@ class CatalogDataTest(unittest.TestCase):
                 self.assertTrue(max(energy, low) < 20 or 0.65 * low <= energy <= high / 0.65, (energy, low, high))
 
     def test_every_dish_has_its_own_permanent_id(self):
-        ids = [food.get('id') for food in search.read_foods()]
+        ids = [food.get('id') for food in build.read_foods()]
         self.assertTrue(all(isinstance(id, int) and id > 0 for id in ids))
         self.assertEqual(len(set(ids)), len(ids))
 
     def test_no_two_dishes_with_same_name_brand_cooks_and_equipment(self):
         keys = Counter((food["name"], food.get("brand"), tuple(food.get("cooks") or ()), food.get("equipment"))
-                       for food in search.read_foods())
+                       for food in build.read_foods())
         self.assertEqual([key for key, count in keys.items() if count > 1], [])
 
 

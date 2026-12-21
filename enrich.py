@@ -12,10 +12,17 @@ import re
 import statistics
 import sys
 
+from pathlib import Path
+
 import alcohol
 import allergens
 import kinds
-import search
+
+if __name__ == '__main__':
+    sys.path.insert(0, str(Path(__file__).parent / 'ru'))  # соседи блюд - поиском по русскому каталогу (см. build.py)
+
+import build  # noqa: E402
+import search  # noqa: E402
 
 PLACEHOLDER = 0.001  # «неизвестно» в исходных данных
 
@@ -253,10 +260,8 @@ def enrich(food: dict) -> dict:
 
 
 def main():
-    if search.LANGUAGE != 'ru':
-        sys.exit('правила - для русских названий: запуск без LANGUAGE или с LANGUAGE=ru')
-    foods = numbered([label(food) for food in search.read_foods()])
-    catalog = search.build_catalog(foods)
+    foods = numbered([label(food) for food in build.read_foods()])
+    catalog = build.build_catalog(foods)
     search.load_foods = lambda: catalog  # соседи - по дополняемым данным, а не по старому catalog.pickle
     estimates = [enrich(food) for food in foods]
 
@@ -267,7 +272,7 @@ def main():
             food.setdefault(block, {})[key] = amount
         if found:
             food['estimated'] = sorted({*food.get('estimated', ()), *(f'{block}.{key}' for block, key in found)})
-    search.FOODS.write_text(''.join(json.dumps(food, ensure_ascii=False) + '\n' for food in foods), encoding='utf-8')
+    build.FOODS.write_text(''.join(json.dumps(food, ensure_ascii=False) + '\n' for food in foods), encoding='utf-8')
     print(f'блюд с новыми оценками: {sum(map(bool, estimates))}, оценок: {sum(map(len, estimates))}')
 
 

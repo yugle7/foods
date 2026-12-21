@@ -1,4 +1,4 @@
-"""English search language (search.LANG with LANGUAGE=en): one form for singular and plural, function words,
+"""English search language (search.LANG in the en build): one form for singular and plural, function words,
 negations (sugar free = without sugar = no sugar), amounts (2 cups of coffee, 2 eggs)."""
 from itertools import takewhile
 

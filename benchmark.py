@@ -1,4 +1,4 @@
-"""Бенчмарк качества поиска (search.search) на языке сборки (переменная окружения LANGUAGE, см. search.py).
+"""Бенчмарк качества поиска (search.search) на языке из аргумента.
 
 Наборы запросов:
 - manual: {язык}/benchmark.jsonl - запросы, как их пишут пользователи, и правило, какое блюдо - правильный ответ:
@@ -16,7 +16,7 @@
 отбора, а не ранжирования); ничего - поиск ничего не вернул; вес не найден - у первого блюда нет веса количества
 запроса (нет sizes нужной единицы).
 
-Запуск: [LANGUAGE=en] .venv/bin/python benchmark.py [dev|test] - с ошибками этой части
+Запуск: .venv/bin/python benchmark.py ru|en [dev|test] - с ошибками этой части
 """
 import json
 import random
@@ -26,8 +26,15 @@ import time
 import zlib
 from collections import defaultdict
 from functools import lru_cache
+from pathlib import Path
 
-import search
+if __name__ == '__main__':
+    if len(sys.argv) not in (2, 3) or sys.argv[1] not in ('ru', 'en'):
+        sys.exit(__doc__.splitlines()[-1])
+    sys.path.insert(0, str(Path(__file__).parent / sys.argv[1]))  # папка языка (см. build.py)
+
+import build  # noqa: E402
+import search  # noqa: E402
 
 SYNTHETIC_DISHES = 2000  # блюд на часть синтетического набора (из ~6700 коротких названий части)
 TYPO_LETTERS = {'ru': 'аеиоклнрст', 'en': 'aeioulnrst'}  # частые буквы - для вставки и замены в опечатках
@@ -55,7 +62,7 @@ def fits_any(rules: list[dict]):
 
 
 def manual_cases():
-    with open(search.DIR / 'benchmark.jsonl', encoding='utf-8') as file:
+    with open(build.DIR / 'benchmark.jsonl', encoding='utf-8') as file:
         for line in file:
             case = json.loads(line)
             check = fits_any(case.get('ok', [case]))
@@ -126,7 +133,7 @@ def phrases_of(table: str) -> dict:
 
 def typo(word: str, rng: random.Random) -> str:
     i = rng.randrange(1, len(word) - 1)
-    letter = rng.choice(TYPO_LETTERS[search.LANGUAGE])
+    letter = rng.choice(TYPO_LETTERS[build.LANGUAGE])
     return word[:i] + rng.choice([word[i + 1:], letter + word[i + 1:], word[i + 1] + word[i] + word[i + 2:]])
 
 
@@ -228,7 +235,8 @@ def failures(results: list[dict]):
 
 
 if __name__ == '__main__':
-    shown = sys.argv[1] if len(sys.argv) > 1 else None
+    shown = sys.argv[2] if len(sys.argv) > 2 else None
+    build.update_catalog()
     search.load_foods()
     manual = list(manual_cases())
     start = time.perf_counter()

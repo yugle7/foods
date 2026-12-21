@@ -1,11 +1,9 @@
 import heapq
-import importlib
 import json
-import os
 import pickle
 import re
 import unicodedata
-from collections import Counter, defaultdict
+from collections import defaultdict
 from functools import lru_cache
 from itertools import combinations, islice, product
 from pathlib import Path
@@ -13,17 +11,19 @@ from pathlib import Path
 from rapidfuzz import fuzz, process
 from rapidfuzz.distance import OSA
 
+import language as LANG
+
 # ---------------------------------------------------------------------------
-# Язык
+# Язык и данные
 # ---------------------------------------------------------------------------
 
-# Язык сборки (переменная окружения LANGUAGE, по умолчанию ru): всё, что относится к языку, лежит в папке {язык}/ -
-# каталог foods.jsonl, таблицы brands.json, cooks.json и equipment.json и правила языка - пакет {язык}
-# (начальные формы, служебные слова, отрицания, порции)
-LANGUAGE = os.environ.get('LANGUAGE', 'ru')
-LANG = importlib.import_module(LANGUAGE)
-ROOT = Path(__file__).parent
-DIR = ROOT / LANGUAGE  # папка языка сборки
+# Правила языка (начальные формы, служебные слова, отрицания, числа) - модуль language: {язык}/language.py, папку
+# языка в путь импорта добавляют build.py и benchmark.py по аргументу, тесты языка запускаются из нее; в архиве
+# облачной функции (build.py) - language.py рядом с search.py. Рядом с правилами - папка data: таблицы фраз
+# (brands.json, cooks.json, equipment.json, units.json, colloquial.json) и каталог catalog.pickle - блюда с индексом
+# и словами названий, его собирает build.py
+DATA = Path(LANG.__file__).parent / 'data'
+CATALOG = DATA / 'catalog.pickle'
 
 # ---------------------------------------------------------------------------
 # Параметры алгоритма
@@ -189,7 +189,7 @@ def compile_names(tokens: list[str]) -> dict:
 
 
 def read_table(name: str) -> dict:
-    return json.loads((DIR / f'{name}.json').read_text(encoding='utf-8'))
+    return json.loads((DATA / f'{name}.json').read_text(encoding='utf-8'))
 
 
 def lemma_table(name: str) -> dict:
@@ -483,65 +483,11 @@ def generate_subqueries(foods: list[dict]) -> dict:
 # ---------------------------------------------------------------------------
 
 
-def build_index(foods: list[dict]) -> dict:
-    """Индекс блюд {ключ: [(номер блюда, вес ключа у блюда)]}.
-    Ключи - как в generate_subqueries: варианты названий блюда (compile_names от name и names) и каждое слово названия
-    (длинное название находится и по одному редкому слову: «твикс»), с каждым этапом cooks и брендом;
-    вес - похожесть названий (как в name_similarity), если в запросе ровно слова ключа: лишние слова блюда
-    снижают ее не так сильно, как пропущенные слова запроса. Бренд без названия - с весом 1."""
-    index = defaultdict(list)
-    for id, food in enumerate(foods):
-        brand = food.get('brand')
-        weights = defaultdict(float, {key: 1.0 for key, _ in subquery_keys('', None, brand)})
-        for text in [food['name'], *food.get('names', [])]:
-            tokens = tokenize(text)
-            words = name_words(tokens)
-            for name, share in ({word: 1 / len(words) for word in words} | compile_names(tokens)).items():
-                for cook in food.get('cooks', [None]):
-                    for key, _ in subquery_keys(name, cook, brand):
-                        weights[key] = max(weights[key], f_score(share, 1.0))
-        for key, weight in weights.items():
-            index[key].append((id, weight))
-    return index
-
-
-def build_vocabulary(foods: list[dict]) -> dict:
-    """Слова названий каталога (name и names) для исправления опечаток - как записаны (до LANG.normal_tokens:
-    «безгютеновые» исправляется на «безглютеновые») и в начальной форме: {первая буква: [слова, начиная с частых]}."""
-    counts = Counter()
-    for food in foods:
-        for text in [food['name'], *food.get('names', [])]:
-            for token in TOKEN_RE.findall(normalize(text)):
-                if token.isalpha():
-                    counts.update([token, LANG.lemma(token)])
-
-    vocabulary = defaultdict(list)
-    for word, _ in counts.most_common():
-        vocabulary[word[0]].append(word)
-    return vocabulary
-
-
-# Блюда языка и готовый каталог из них: build.py кладет его в архив облачной функции. Локально его нет - собирается
-FOODS = DIR / 'foods.jsonl'
-CATALOG = DIR / 'catalog.pickle'
-
-
-def read_foods() -> list[dict]:
-    with open(FOODS, encoding='utf-8') as file:
-        return [json.loads(line) for line in file]
-
-
-def build_catalog(foods: list[dict]) -> tuple:
-    """Каталог: блюда, их индекс (build_index) и слова названий (build_vocabulary). Для всего каталога - ~2 с."""
-    return foods, build_index(foods), build_vocabulary(foods)
-
-
 @lru_cache(maxsize=None)
 def load_foods() -> tuple:
-    """Каталог (см. build_catalog), один раз на процесс: из CATALOG (~0.2 с), если он есть, иначе собирается."""
-    if CATALOG.exists():
-        return pickle.loads(CATALOG.read_bytes())
-    return build_catalog(read_foods())
+    """Каталог, один раз на процесс (~0.2 с): блюда, их индекс {ключ: [(номер блюда, вес ключа у блюда)]} с ключами
+    как в generate_subqueries и слова названий для исправления опечаток {первая буква: [слова, начиная с частых]}."""
+    return pickle.loads(CATALOG.read_bytes())
 
 
 def retrieve_candidates(subqueries: dict) -> list[dict]:

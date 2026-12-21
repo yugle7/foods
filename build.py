@@ -1,27 +1,99 @@
-"""Собрать архив облачной функции {язык}/function.zip: код, правила и таблицы языка и готовые блюда с индексом
-(search.CATALOG), чтобы функция загружала индекс из файла (~0.2 с), а не собирала его при запуске (~2 с).
-У функции в облаке должна быть переменная окружения LANGUAGE с тем же языком.
+"""Сборка поиска языка: каталог {язык}/data/catalog.pickle - блюда {язык}/foods.jsonl с индексом и словами названий
+(поиск загружает его ~0.2 с, а не собирает ~2 с) - и архив облачной функции {язык}/function.zip: код поиска, правила
+языка {язык}/language.py и папка data. Язык - аргумент: функция работает только на нем, настраивать ее не нужно.
+Локальные тесты и бенчмарк ищут по тому же каталогу: update_catalog пересобирает его, если блюда или код новее.
 Запуск перед каждым деплоем: .venv/bin/python build.py ru|en"""
-import os
+import json
 import pickle
 import sys
 import zipfile
+from collections import Counter, defaultdict
+from pathlib import Path
 
-if len(sys.argv) != 2 or sys.argv[1] not in ('ru', 'en'):
-    sys.exit(__doc__.splitlines()[-1])
-os.environ['LANGUAGE'] = sys.argv[1]  # язык выбирается при импорте search
+ROOT = Path(__file__).parent
+if __name__ == '__main__':
+    if sys.argv[1:] not in (['ru'], ['en']):
+        sys.exit(__doc__.splitlines()[-1])
+    sys.path.insert(0, str(ROOT / sys.argv[1]))  # папка языка: из нее search берет language.py и data
 
 import search  # noqa: E402
 
-LANGUAGE = search.LANGUAGE
-FILES = ['index.py', 'search.py', 'requirements.txt', f'{LANGUAGE}/__init__.py',
-         *(f'{LANGUAGE}/{table}.json' for table in ('brands', 'cooks', 'equipment', 'units', 'colloquial'))]
-ARCHIVE = search.DIR / 'function.zip'
+DIR = search.DATA.parent  # папка языка
+LANGUAGE = DIR.name
+FOODS = DIR / 'foods.jsonl'
+ARCHIVE = DIR / 'function.zip'
+CODE = ['index.py', 'search.py', 'requirements.txt']
 
-catalog = search.build_catalog(search.read_foods())
-with zipfile.ZipFile(ARCHIVE, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
-    for name in FILES:
-        archive.write(search.ROOT / name, name)
-    archive.writestr(f'{LANGUAGE}/{search.CATALOG.name}', pickle.dumps(catalog, protocol=pickle.HIGHEST_PROTOCOL))
 
-print(f'{ARCHIVE.name}: {ARCHIVE.stat().st_size / 2 ** 20:.1f} МБ')
+def read_foods() -> list[dict]:
+    with open(FOODS, encoding='utf-8') as file:
+        return [json.loads(line) for line in file]
+
+
+def build_index(foods: list[dict]) -> dict:
+    """Индекс блюд {ключ: [(номер блюда, вес ключа у блюда)]}.
+    Ключи - как в search.generate_subqueries: варианты названий блюда (compile_names от name и names) и каждое слово
+    названия (длинное название находится и по одному редкому слову: «твикс»), с каждым этапом cooks и брендом;
+    вес - похожесть названий (как в search.name_similarity), если в запросе ровно слова ключа: лишние слова блюда
+    снижают ее не так сильно, как пропущенные слова запроса. Бренд без названия - с весом 1."""
+    index = defaultdict(list)
+    for id, food in enumerate(foods):
+        brand = food.get('brand')
+        weights = defaultdict(float, {key: 1.0 for key, _ in search.subquery_keys('', None, brand)})
+        for text in [food['name'], *food.get('names', [])]:
+            tokens = search.tokenize(text)
+            words = search.name_words(tokens)
+            for name, share in ({word: 1 / len(words) for word in words} | search.compile_names(tokens)).items():
+                for cook in food.get('cooks', [None]):
+                    for key, _ in search.subquery_keys(name, cook, brand):
+                        weights[key] = max(weights[key], search.f_score(share, 1.0))
+        for key, weight in weights.items():
+            index[key].append((id, weight))
+    return index
+
+
+def build_vocabulary(foods: list[dict]) -> dict:
+    """Слова названий каталога (name и names) для исправления опечаток - как записаны (до LANG.normal_tokens:
+    «безгютеновые» исправляется на «безглютеновые») и в начальной форме: {первая буква: [слова, начиная с частых]}."""
+    counts = Counter()
+    for food in foods:
+        for text in [food['name'], *food.get('names', [])]:
+            for token in search.TOKEN_RE.findall(search.normalize(text)):
+                if token.isalpha():
+                    counts.update([token, search.LANG.lemma(token)])
+
+    vocabulary = defaultdict(list)
+    for word, _ in counts.most_common():
+        vocabulary[word[0]].append(word)
+    return vocabulary
+
+
+def build_catalog(foods: list[dict]) -> tuple:
+    """Каталог (см. search.load_foods): блюда, их индекс и слова названий. Для всего каталога - ~2 с."""
+    return foods, build_index(foods), build_vocabulary(foods)
+
+
+def save_catalog():
+    search.CATALOG.write_bytes(pickle.dumps(build_catalog(read_foods()), protocol=pickle.HIGHEST_PROTOCOL))
+
+
+def update_catalog():
+    """Пересобрать каталог, если его нет или блюда и код, от которого зависит индекс, новее."""
+    sources = [FOODS, Path(__file__), ROOT / 'search.py', Path(search.LANG.__file__)]
+    if not search.CATALOG.exists() or search.CATALOG.stat().st_mtime < max(path.stat().st_mtime for path in sources):
+        save_catalog()
+
+
+def main():
+    save_catalog()
+    with zipfile.ZipFile(ARCHIVE, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+        for name in CODE:
+            archive.write(ROOT / name, name)
+        archive.write(search.LANG.__file__, 'language.py')
+        for path in [*sorted(search.DATA.glob('*.json')), search.CATALOG]:
+            archive.write(path, f'data/{path.name}')
+    print(f'{ARCHIVE.name}: {ARCHIVE.stat().st_size / 2 ** 20:.1f} МБ')
+
+
+if __name__ == '__main__':
+    main()

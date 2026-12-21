@@ -3,12 +3,12 @@ import unittest.mock
 
 import alcohol
 import allergens
+import build
 import enrich
 import kinds
 import search
 
-if search.LANGUAGE != 'ru':
-    raise unittest.SkipTest('правила - для русских названий (LANGUAGE=ru)')
+build.update_catalog()
 
 
 class FreeSugarTest(unittest.TestCase):

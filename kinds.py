@@ -8,7 +8,7 @@
 import re
 from functools import lru_cache
 
-import ru
+from ru import language as ru
 
 WORD = re.compile(r'[a-zа-яё]+(?:-[a-zа-яё]+)*')
 STOP = {'с', 'со', 'в', 'во', 'из', 'для', 'под', 'на', 'по', 'без', 'и', 'или', 'от', 'к', 'за', 'из-под'}

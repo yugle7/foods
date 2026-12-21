@@ -3,8 +3,11 @@ import io
 import json
 import unittest
 
-import index
-import search
+import build
+
+build.update_catalog()  # index загружает каталог при импорте
+
+import index  # noqa: E402
 
 
 class HandlerTest(unittest.TestCase):
@@ -15,7 +18,7 @@ class HandlerTest(unittest.TestCase):
         return json.loads(result['body'])
 
     def test_returns_best_food_with_confidence_without_service_fields(self):
-        food = self.call({'query': {'ru': 'чипсы лейс', 'en': 'lays chips'}[search.LANGUAGE]})
+        food = self.call({'query': 'чипсы лейс'})
         self.assertEqual(food['brand'], 'lays')
         self.assertIn('name', food)
         self.assertEqual(food['confidence'], 1.0)
@@ -23,7 +26,7 @@ class HandlerTest(unittest.TestCase):
         self.assertNotIn('matched', food)
 
     def test_amount_of_query_is_returned(self):
-        food = self.call({'query': {'ru': '200 г гречки', 'en': '200 g buckwheat'}[search.LANGUAGE]})
+        food = self.call({'query': '200 г гречки'})
         self.assertEqual(food['amount'], {'value': 200, 'unit': 'g', 'grams': 200})
 
     def test_nothing_found_or_no_query_gives_null(self):
@@ -31,7 +34,7 @@ class HandlerTest(unittest.TestCase):
             self.assertIsNone(self.call(parameters), parameters)
 
     def test_each_query_is_one_log_line_with_found_id_and_confidence(self):
-        query = {'ru': 'чипсы лейс', 'en': 'lays chips'}[search.LANGUAGE]
+        query = 'чипсы лейс'
         with contextlib.redirect_stdout(io.StringIO()) as log:
             food = self.call({'query': query})
             self.call({'query': 'xyzzy'})
