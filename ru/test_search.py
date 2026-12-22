@@ -527,6 +527,18 @@ class CatalogDataTest(unittest.TestCase):
             with self.subTest(food["name"]):
                 self.assertTrue(max(energy, low) < 20 or 0.65 * low <= energy <= high / 0.65, (energy, low, high))
 
+    def test_portion_is_in_grams_not_liters(self):
+        """Порция sizes.middle - в граммах: доля грамма у напитка - это литры (0.4 вместо 400)."""
+        for food in build.read_foods():
+            with self.subTest(food["name"]):
+                self.assertGreaterEqual(food.get("sizes", {}).get("middle", 1), 1)
+
+    def test_sizes_over_10_grams_are_whole(self):
+        """Вес порции больше 10 г - целый: десятые доли у такой порции не имеют смысла (enrich.WHOLE_GRAMS)."""
+        for food in build.read_foods():
+            with self.subTest(food["name"]):
+                self.assertEqual([key for key, grams in food.get("sizes", {}).items() if grams > 10 and grams % 1], [])
+
     def test_every_dish_has_its_own_permanent_id(self):
         ids = [food.get('id') for food in build.read_foods()]
         self.assertTrue(all(isinstance(id, int) and id > 0 for id in ids))

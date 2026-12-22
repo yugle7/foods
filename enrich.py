@@ -47,6 +47,8 @@ FIELDS = {
 SIZES = ('middle', 'piece', 'cup', 'plate', 'tbsp', 'tsp', 'small', 'medium', 'large')
 SIZE_NEIGHBOURS_MIN = 2
 SIZE_SPREAD = 3
+# Вес порции больше WHOLE_GRAMS г - целый: десятые доли у такой порции, тем более у оценки, смысла не имеют
+WHOLE_GRAMS = 10
 SIZES_AFTER = ('sugars', 'amino_acids', 'fatty_acids', 'minerals', 'vitamins', 'nutrients', 'name')
 
 # Суп или напиток без соседей с весами - типичные веса вида: суп - тарелка 300 г и порция 320 (медиана настоящих порций
@@ -150,8 +152,13 @@ def estimate_sizes(near: list[dict]) -> dict:
     for key in SIZES:
         amounts = [amount for candidate in near if (amount := value(candidate, ('sizes', key))) is not None][:NEIGHBOURS]
         if len(amounts) >= SIZE_NEIGHBOURS_MIN and max(amounts) <= SIZE_SPREAD * min(amounts):
-            found[key] = round(statistics.median(amounts), 1)
+            found[key] = round_size(statistics.median(amounts))
     return found
+
+
+def round_size(amount: float) -> float:
+    """Вес порции: больше WHOLE_GRAMS - до целого (половина - вверх), меньше - до десятых."""
+    return int(amount + 0.5) if amount > WHOLE_GRAMS else round(amount, 1)
 
 
 def typical_sizes(name: str) -> dict:

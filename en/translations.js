@@ -240,6 +240,7 @@ export default {
     "rollton": "Rollton",
     "royalForest": "Royal Forest",
     "russkoyeMore": "Russkoye More",
+    "samokat": "Samokat",
     "samolyub": "Samolyub",
     "samson": "Samson",
     "samui": "Samui",
