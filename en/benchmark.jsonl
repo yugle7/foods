@@ -184,7 +184,7 @@
 {"query": "salad caesar", "tag": "order", "name": "^caesar salad$"}
 {"query": "cheese cottage 5%", "tag": "order", "name": "^cottage cheese 5%$"}
 {"query": "a cup of coffee", "tag": "quantity", "name": "^(black )?coffee$", "amount": {"value": 1, "unit": "cup"}, "grams": [150, 350]}
-{"query": "glass of milk", "tag": "quantity", "name": "^(whole |cow'?s )?milk($| \\d)", "amount": {"value": 1, "unit": "cup"}, "grams": [200, 260]}
+{"query": "glass of milk", "tag": "quantity", "name": "^(whole |cow'?s )?milk($| \\d)", "amount": {"value": 1, "unit": "glass"}, "grams": [200, 260]}
 {"query": "slice of bread", "tag": "quantity", "name": "^(white |wheat )?bread$", "amount": {"value": 1, "unit": "slice"}, "grams": [15, 50]}
 {"query": "bowl of rice", "tag": "quantity", "name": "^(white )?rice$", "amount": {"value": 1, "unit": "plate"}, "grams": [150, 400]}
 {"query": "piece of cake", "tag": "quantity", "name": "^(sponge |medovik )?cake$", "amount": {"value": 1, "unit": "chunk"}, "grams": [60, 200]}
@@ -226,7 +226,7 @@
 {"query": "piece of chicken", "tag": "quantity", "name": "^chicken$", "amount": {"value": 1, "unit": "chunk"}, "grams": [50, 250]}
 {"query": "piece of pizza", "tag": "quantity", "name": "pizza", "amount": {"value": 1, "unit": "chunk"}, "grams": [80, 250]}
 {"query": "slice of cheese", "tag": "quantity", "name": "^(hard )?cheese$", "amount": {"value": 1, "unit": "slice"}, "grams": [10, 40]}
-{"query": "a large glass of milk", "tag": "quantity", "name": "^(whole |cow'?s )?milk($| \\d)", "amount": {"value": 1, "unit": "cup"}, "grams": [200, 300]}
+{"query": "a large glass of milk", "tag": "quantity", "name": "^(whole |cow'?s )?milk($| \\d)", "amount": {"value": 1, "unit": "glass"}, "grams": [200, 300]}
 {"query": "tea with two spoons of sugar", "tag": "quantity", "name": "^tea with sugar"}
 {"query": "8 grain buns", "tag": "quantity", "name": "^8 grain buns?$"}
 {"query": "spuds", "tag": "colloquial", "name": "^potatoes$"}

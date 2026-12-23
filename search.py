@@ -278,10 +278,11 @@ UNIT_SCALE = {'kg': ('g', 1000), 'l': ('ml', 1000), 'oz': ('g', 28.35), 'lb': ('
 # только свой вес: piece апельсина - целый апельсин. Упаковка (pack) - свой вес (типичная упаковка у фасованных
 # продуктов: молоко, творог, крупы, консервы), без него - большая порция (large), самое близкое к упаковке из других
 # полей (на 38 запросах с известным весом упаковки до своего pack: large - 23 верно и 8 неверно, стакан (cup) - 17
-# и 16, остальные хуже). Нет веса - None
+# и 16, остальные хуже). Бокал (glass) - свой вес (бокал вина 150 г, пивной 500 г), без него - стакан: «бокал сока».
+# Нет веса - None
 UNIT_SIZES = {'piece': ('piece', 'middle'), 'chunk': ('chunk', 'slice', 'piece', 'middle'), 'slice': ('slice',),
-              'portion': ('middle', 'medium'), 'cup': ('cup',), 'tbsp': ('tbsp',), 'tsp': ('tsp',),
-              'plate': ('plate', 'middle'), 'pack': ('pack', 'large'), 'handful': ('handful',)}
+              'portion': ('middle', 'medium'), 'cup': ('cup',), 'glass': ('glass', 'cup'), 'tbsp': ('tbsp',),
+              'tsp': ('tsp',), 'plate': ('plate', 'middle'), 'pack': ('pack', 'large'), 'handful': ('handful',)}
 CHUNK_MAX = 400
 CUP_ML = 240
 

@@ -724,6 +724,7 @@ class AmountTest(unittest.TestCase):
         self.assertEqual(self.parse("яйца 3 шт"), (("яйца",), (3, "piece")))
         self.assertEqual(self.parse("2 ч. л. сахара"), (("сахара",), (2, "tsp")))
         self.assertEqual(self.parse("2 стакана молока"), (("молока",), (2, "cup")))
+        self.assertEqual(self.parse("2 бокала вина"), (("вина",), (2, "glass")))
 
     def test_serving_without_number_before_genitive_is_one(self):
         self.assertEqual(self.parse("стакан молока"), (("молока",), (1, "cup")))
@@ -789,6 +790,8 @@ class AmountTest(unittest.TestCase):
         self.assertEqual(grams("pack", {"pack": 400, "large": 200}), 400)
         self.assertEqual(grams("pack", {"large": 200, "middle": 150, "cup": 240}), 200)  # без своего веса - large
         self.assertIsNone(grams("pack", {"middle": 282, "piece": 12}))  # порция пельменей - не пачка
+        self.assertEqual(grams("glass", {"glass": 150, "cup": 240}), 150)  # бокал вина
+        self.assertEqual(grams("glass", {"cup": 240}), 240)  # бокал сока - стакан
 
     def test_counted_dish_without_piece_is_portions(self):
         def grams(query):
