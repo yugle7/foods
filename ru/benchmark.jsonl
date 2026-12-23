@@ -68,6 +68,9 @@
 {"query": "винегрет", "tag": "dish", "name": "^винегрет"}
 {"query": "шаурма", "tag": "dish", "name": "шаурма"}
 {"query": "пицца 4 сыра", "tag": "dish", "name": "пицца.*(4|четыре) сыра"}
+{"query": "пицца четыре сыра", "tag": "dish", "name": "пицца.*(4|четыре) сыра"}
+{"query": "торт 3 шоколада", "tag": "dish", "name": "^торт (3|три) шоколада"}
+{"query": "киш четыре сыра", "tag": "dish", "name": "^киш (4|четыре) сыра"}
 {"query": "пицца пепперони", "tag": "dish", "name": "пепперони"}
 {"query": "омлет", "tag": "dish", "name": "^(омлет|яичный омлет)$"}
 {"query": "яичница", "tag": "dish", "name": "^(яичница|яичница-глазунья|глазунья)$"}
@@ -154,7 +157,7 @@
 {"query": "шоколад милка", "tag": "brand", "name": "шоколад", "brand": "milka"}
 {"query": "альпен гольд", "tag": "brand", "name": "шоколад|alpen", "brand": "alpenGold"}
 {"query": "активиа", "tag": "brand", "name": "активиа|activia"}
-{"query": "доширак", "tag": "brand", "name": "доширак"}
+{"query": "доширак", "tag": "brand", "name": "лапша|доширак", "brand": "doshirak"}
 {"query": "лапша роллтон", "tag": "brand", "name": "лапша", "brand": "rollton"}
 {"query": "ред булл", "tag": "brand", "name": "red bull|ред булл|энергетический напиток", "brand": "redBull|"}
 {"query": "макфлури", "tag": "brand", "name": "макфлури"}
@@ -666,7 +669,7 @@
 {"query": "сырок", "tag": "general", "name": "^(сырок глазированный|глазированный сырок)$"}
 {"query": "цезарь", "tag": "general", "name": "^(салат цезарь)$"}
 {"query": "лепешка", "tag": "general", "name": "^(пшеничная лепешка)$"}
-{"query": "торт", "tag": "general", "name": "^(торт медовик|медовик)$"}
+{"query": "торт", "tag": "general", "name": "^торт$"}
 {"query": "конфеты", "tag": "general", "name": "^(шоколадные конфеты)$"}
 {"query": "суп", "tag": "general", "name": "(^| )супы?($|[ ,])"}
 {"query": "соус", "tag": "general", "name": "(^| )соусы?($|[ ,])"}
@@ -732,3 +735,9 @@
 {"query": "сок добрый яблочный", "tag": "brand", "name": "яблоч", "brand": "dobry"}
 {"query": "квас никола", "tag": "brand", "name": "квас", "brand": "nikola"}
 {"query": "sprite", "tag": "brand", "name": "^спрайт$"}
+{"query": "яйца 2", "tag": "quantity", "name": "яйц", "amount": {"value": 2, "unit": "piece"}, "grams": [80, 140]}
+{"query": "пицца 4", "tag": "quantity", "name": "^пицца", "amount": {"value": 4, "unit": "piece"}}
+{"query": "греча", "tag": "colloquial", "name": "^гречка$"}
+{"query": "кофе 3 в 1", "tag": "general", "name": "3 в 1"}
+{"query": "суп", "tag": "general", "name": "^суп$"}
+{"query": "пирог", "tag": "general", "name": "^пирог$"}

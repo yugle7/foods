@@ -33,6 +33,10 @@ PURPOSE_WORDS = {'for'}
 # Numbers in words (lemma form, see lemma); an article after a number is part of the amount: "half a cup"
 NUMBER_WORDS = {'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5, 'six': 6, 'seven': 7, 'eight': 8, 'nine': 9,
                 'ten': 10, 'dozen': 12, 'couple': 2, 'pair': 2, 'half': 0.5}
+
+# Numerals among name words (search.name_words) are digits: "three cheese pizza" = "3 cheese pizza"
+NUMERALS = {'one': '1', 'two': '2', 'three': '3', 'four': '4', 'five': '5', 'six': '6', 'seven': '7', 'eight': '8',
+            'nine': '9', 'ten': '10'}
 ARTICLES = {'a', 'an'}
 HALF_PREFIX = None
 

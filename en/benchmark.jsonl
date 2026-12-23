@@ -279,7 +279,7 @@
 {"query": "curd snack", "tag": "general", "name": "^(glazed curd snack)$"}
 {"query": "caesar", "tag": "general", "name": "^(caesar salad)$"}
 {"query": "flatbread", "tag": "general", "name": "^(wheat flatbread)$"}
-{"query": "cake", "tag": "general", "name": "^(medovik cake)$"}
+{"query": "cake", "tag": "general", "name": "^cake$"}
 {"query": "candies", "tag": "general", "name": "^(chocolate candies)$"}
 {"query": "soup", "tag": "general", "name": "(^| )soups?($|[ ,])"}
 {"query": "sauce", "tag": "general", "name": "(^| )sauces?($|[ ,])"}

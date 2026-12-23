@@ -262,6 +262,10 @@ class CompileNamesTest(unittest.TestCase):
         self.assertEqual(self.names("молоко 3,2%")["3.2 молоко"], 1.0)
         self.assertEqual(self.names("7up лимон")["7up лимон"], 1.0)
 
+    def test_numerals_are_digits(self):
+        self.assertEqual(self.names("торт три шоколада"), self.names("торт 3 шоколада"))
+        self.assertEqual(self.names("каша из четырех круп")["4 каша крупа"], 1.0)
+
     def test_repeated_word_counts_once(self):
         self.assertEqual(self.names("сок яблочный яблочный"), {"сок яблочный": 1.0, "сок": 0.5, "яблочный": 0.5})
 
@@ -533,6 +537,10 @@ class CatalogDataTest(unittest.TestCase):
             with self.subTest(food["name"]):
                 self.assertGreaterEqual(food.get("sizes", {}).get("middle", 1), 1)
 
+    def test_names_are_not_empty(self):
+        """Нет альтернативных названий - нет и поля names (пустой список ломает синтетические запросы бенчмарка)."""
+        self.assertEqual([food["id"] for food in build.read_foods() if "names" in food and not food["names"]], [])
+
     def test_sizes_over_10_grams_are_whole(self):
         """Вес порции больше 10 г - целый: десятые доли у такой порции не имеют смысла (enrich.WHOLE_GRAMS)."""
         for food in build.read_foods():
@@ -733,6 +741,13 @@ class AmountTest(unittest.TestCase):
         self.assertEqual(self.parse("2 яйца"), (("яйца",), (2, "piece")))
         self.assertEqual(self.parse("5 пельменей"), (("пельменей",), (5, "piece")))
         self.assertEqual(self.parse("1 банан"), (("банан",), (1, "piece")))
+
+    def test_whole_number_at_end_is_pieces(self):
+        """Целое число в конце - штуки, если в каталоге оно не часть названия после того же слова (numbered_ends)."""
+        self.assertEqual(self.parse("яйца 2"), (("яйца",), (2, "piece")))
+        self.assertEqual(self.parse("пицца 4"), (("пицца",), (4, "piece")))  # «пицца 4 сыра» - четыре сыра
+        for query in ("балтика 3", "творог 5", "ессентуки 17", "кофе 3 в 1", "гречка 200", "кола 0"):
+            self.assertIsNone(self.parse(query)[1], query)
 
     def test_numbers_and_serving_words_of_names_stay(self):
         for query in ("кефир 2%", "кефир 2 %", "5 творог", "балтика 3", "7up", "4 сезона овощи", "яблочные дольки",

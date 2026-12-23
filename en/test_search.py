@@ -186,6 +186,9 @@ class EnglishSearchTest(unittest.TestCase):
         self.assertEqual(search.name_words(list(search.tokenize("seasoning for soup"))),
                          ["for soup", "seasoning"])
 
+    def test_numerals_are_digits(self):
+        self.assertEqual(search.name_words(list(search.tokenize("three cheese pizza"))), ["3", "cheese", "pizza"])
+
     def test_colloquial_word_becomes_usual_name(self):
         self.assertEqual(search.correct_word("spuds"), ["potatoes"])
         self.assertEqual(search.correct_word("fries"), ["fries", "french fries"])  # catalog word stays first
@@ -203,7 +206,8 @@ class EnglishSearchTest(unittest.TestCase):
     def test_amounts_negations_plurals_and_typos(self):
         self.assertEqual(self.found("a cup of coffee")[0], "coffee")
         self.assertEqual(search.search("a cup of coffee")["amount"]["unit"], "cup")
-        self.assertEqual(self.found("bread")[0], "white bread")
+        self.assertEqual(self.found("bread")[0], "bread")
+        self.assertEqual(search.search("eggs 2")["amount"], {"value": 2, "unit": "piece", "grams": 102.0})
         self.assertIn("fat-free", self.found("fat free yogurt")[0])
         self.assertEqual(self.found("strawberies")[0], "strawberries")
         self.assertEqual(self.found("potato")[0], "potatoes")

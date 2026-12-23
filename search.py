@@ -166,14 +166,16 @@ ATTACHED_WORDS = LANG.NEGATIONS | LANG.PURPOSE_WORDS
 
 
 def name_words(tokens: list[str]) -> list[str]:
-    """Слова названия: начальные формы без служебных слов и повторов, отрицание и назначение при следующем слове,
-    по алфавиту. «кофе без сахара» -> ["без сахар", "кофе"]; «приправа для супа» -> ["для суп", "приправа"]."""
+    """Слова названия: начальные формы без служебных слов и повторов (числительные - цифрами, LANG.NUMERALS),
+    отрицание и назначение при следующем слове, по алфавиту. «кофе без сахара» -> ["без сахар", "кофе"];
+    «приправа для супа» -> ["для суп", "приправа"]; «торт три шоколада» -> ["3", "торт", "шоколад"]."""
     words, attached = set(), ''
     for token in tokens:
         if token in ATTACHED_WORDS:
             attached = token + ' '
         elif not LANG.is_function_word(token):
-            words.add(attached + LANG.lemma(token))
+            lemma = LANG.lemma(token)
+            words.add(attached + LANG.NUMERALS.get(lemma, lemma))
             attached = ''
     return sorted(words)
 
@@ -283,6 +285,10 @@ UNIT_SIZES = {'piece': ('piece', 'middle'), 'chunk': ('chunk', 'slice', 'piece',
 CHUNK_MAX = 400
 CUP_ML = 240
 
+# Целое число в конце запроса - штуки («яйца 2», «пицца 4»), если оно от 1 до COUNT_MAX: штук обычно немного,
+# а «гречка 200» - скорее граммы (такое число, как и 0 - «кола 0», - остается в названии)
+COUNT_MAX = 20
+
 
 def number_value(token: str) -> float | None:
     """Число запроса: «200», «0,5», «1/2» или словом (LANG.NUMBER_WORDS): «две», «полтора»; иначе None."""
@@ -321,6 +327,24 @@ def numbered_names() -> set[str]:
     return found
 
 
+@lru_cache(maxsize=None)
+def numbered_ends() -> set[str]:
+    """Пары «слово число» из названий каталога, в которых число - часть названия, а не счет следующего слова:
+    в конце названия, перед %, служебным словом или словом, которое оно не считает (LANG.is_counted). Слово -
+    в начальной форме: «балтика 3» (пиво балтика 3 классическое), «творог 5» (творог 5%), «в 1» (кофе 3 в 1);
+    но не «пицца 4» (пицца 4 сыра - четыре сыра)."""
+    found = set()
+    for food in load_foods()[0]:
+        for name in [food['name'], *food.get('names', [])]:
+            words = AMOUNT_TOKEN_RE.findall(amount_text(name))
+            for i in range(1, len(words)):
+                if (words[i][0].isdigit() and words[i - 1].isalpha()
+                        and (i + 1 == len(words) or not words[i + 1].isalpha() or LANG.is_function_word(words[i + 1])
+                             or not LANG.is_counted(number_value(words[i]), words, i + 1))):
+                    found.add(f'{LANG.lemma(words[i - 1])} {words[i]}')
+    return found
+
+
 def in_brand(words: list[str], i: int) -> bool:
     """Слово i - часть бренда, который есть в словах: «4» в «4 сезона овощи», «штучка» в «пельмени горячая штучка»."""
     text = f" {' '.join(words)} "
@@ -351,6 +375,12 @@ def amount_at(text: str, matches: list, words: list[str], i: int) -> tuple | Non
                 and LANG.is_counted(number, words, word_end(text, matches, after))
                 and not in_brand(words, 0) and ' '.join(words[:2]) not in numbered_names()):
             return 0, after, number, 'piece'
+        if (i and i + 1 == len(words) and word.isdigit() and 1 <= number <= COUNT_MAX and words[i - 1].isalpha()
+                and text[matches[i - 1].end():matches[i].start()].isspace() and not LANG.is_function_word(words[i - 1])
+                and not in_brand(words, i)  # слово перед числом - и с опечаткой: «куица 2» - курица 2 категория
+                and not any(f'{LANG.lemma(form)} {word}' in numbered_ends()
+                            for form in {words[i - 1], *correct_word(words[i - 1])})):
+            return i, i + 1, number, 'piece'
     half = LANG.HALF_PREFIX
     if half and word.startswith(half) and len(word) > len(half):
         unit = find_unit([word[len(half):]], 0)[1]
@@ -369,8 +399,10 @@ def parse_amount(query: str) -> tuple[str, dict | None]:
     """Количество в запросе (первое): запрос без него и {'value': число, 'unit': единица units.json} или None.
     - число с единицей до или после названия: «200 г гречки», «гречка 200г», «2 стакана молока», «полстакана»;
     - единица без числа перед тем, что она измеряет (LANG.is_measured), - одна: «стакан молока», «кусок пиццы»;
-    - число в начале запроса перед тем, что считают (LANG.is_counted), - штуки: «2 яйца», «пара бананов».
-    Остальные числа - часть названия: с % («кефир 2%»), в конце («балтика 3»), слитные со словом («7up»), в начале
+    - число в начале запроса перед тем, что считают (LANG.is_counted), - штуки: «2 яйца», «пара бананов»;
+    - целое число в конце запроса (от 1 до COUNT_MAX) - тоже штуки: «яйца 2», «пицца 4».
+    Остальные числа - часть названия: с % («кефир 2%»), в конце, если в каталоге оно - часть названия после того же
+    слова (numbered_ends: «балтика 3», «творог 5», «кофе 3 в 1»), слитные со словом («7up»), в начале или в конце
     бренда («4 сезона») или названия каталога («8 grain buns»), перед словом не в том падеже («5 творог»). Единица и
     число после предлога - количество другого: «печенье с кусочками шоколада», «чай с двумя ложками сахара». Единица
     без числа - только если в запросе нет числа с единицей: «ломтики филе 50 г» - 50 г."""
@@ -423,7 +455,8 @@ def correct_word(token: str) -> list[str]:
     colloquial = COLLOQUIAL.get(token) or COLLOQUIAL.get(LANG.lemma(token))
     if colloquial:
         return [token, colloquial] if in_catalog else [colloquial]
-    if in_catalog or not token.isalpha() or len(token) < 4 or token in BRAND_WORDS:
+    if (in_catalog or not token.isalpha() or len(token) < 4 or token in BRAND_WORDS
+            or LANG.lemma(token) in LANG.NUMERALS):
         return [token]
     known = LANG.is_known(token)
     forms = [[token, LANG.lemma(token)]]
